@@ -2,6 +2,8 @@
 
 import { motion } from "framer-motion";
 import Image from "next/image";
+import { CountUp, ScrollText } from "@/components/motion/Reveal";
+import { ScrollZoom } from "@/components/motion/Scroll";
 import { Award, Users, Film, Target } from "lucide-react";
 
 export default function About() {
@@ -13,34 +15,27 @@ export default function About() {
   ];
 
   return (
-    <section id="sobre" className="relative py-24 bg-dark-bg text-white overflow-hidden">
+    <section id="sobre" className="relative py-28 md:py-40 bg-dark-bg text-white overflow-hidden">
       {/* Background radial accent */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
 
       <div className="container mx-auto px-6 relative z-10">
+        <ScrollText
+          text="Cada marca tem uma história. A nossa missão é filmá-la de um jeito que emocione, conecte pessoas e permaneça."
+          className="mx-auto mb-28 md:mb-40 max-w-5xl text-center text-3xl md:text-6xl font-semibold tracking-[-0.03em] leading-[1.15] font-display text-white"
+        />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Left Column: Cinematic Image */}
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 1.2, ease: "easeOut" }}
-            className="lg:col-span-5 relative"
-          >
-            <div className="relative aspect-[4/3] md:aspect-[16/10] lg:aspect-square max-w-lg lg:max-w-none mx-auto w-full rounded-2xl overflow-hidden border border-white/10 group">
-              <div className="absolute inset-0 bg-gradient-to-t from-dark-bg via-transparent to-transparent z-10" />
-              <Image
-                src="/about_cinematic.png"
-                alt="Moldra Films Studio Set"
-                fill
-                className="object-cover transition-transform duration-700 group-hover:scale-105"
-                sizes="(max-width: 1024px) 100vw, 40vw"
-                priority
-              />
-              {/* Decorative Frame */}
-              <div className="absolute -inset-2 border border-primary/20 rounded-2xl pointer-events-none translate-x-4 translate-y-4 -z-10 group-hover:translate-x-2 group-hover:translate-y-2 transition-transform duration-500" />
-            </div>
-          </motion.div>
+          <ScrollZoom className="lg:col-span-5 relative aspect-[4/3] md:aspect-[16/10] lg:aspect-square w-full max-w-lg lg:max-w-none mx-auto">
+            <Image
+              src="/about_cinematic.png"
+              alt="Moldra Films Studio Set"
+              fill
+              className="object-cover"
+              sizes="(max-width: 1024px) 100vw, 40vw"
+              priority
+            />
+          </ScrollZoom>
 
           {/* Right Column: Copywriting */}
           <motion.div
@@ -71,7 +66,7 @@ export default function About() {
                   <div className="p-2 bg-white/5 rounded-lg mb-3 border border-white/5">
                     <stat.icon className="w-5 h-5 text-primary" />
                   </div>
-                  <span className="text-2xl font-bold font-display text-white">{stat.value}</span>
+                  <span className="text-2xl font-bold font-display text-white"><CountUp value={stat.value} /></span>
                   <span className="text-xs text-gray-400 font-sans font-light tracking-wide">{stat.label}</span>
                 </div>
               ))}

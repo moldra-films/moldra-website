@@ -64,7 +64,7 @@ export default function Navbar({ onScrollToSection }: NavbarProps) {
       <header
         className={`fixed top-0 left-0 w-full z-40 transition-all duration-500 ${
           scrolled
-            ? "bg-black/80 backdrop-blur-md py-4 border-b border-white/5"
+            ? "bg-black/60 backdrop-blur-2xl backdrop-saturate-150 py-3 border-b border-white/10"
             : "bg-transparent py-6"
         }`}
       >

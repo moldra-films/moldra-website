@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { Parallax } from "@/components/motion/Scroll";
 import { Cpu, Users, Eye, Zap, Smile, CheckSquare } from "lucide-react";
 
 export default function Features() {
@@ -56,7 +57,7 @@ export default function Features() {
   } as const;
 
   return (
-    <section className="relative py-24 bg-dark-bg text-white overflow-hidden">
+    <section className="relative py-28 md:py-40 bg-dark-bg text-white">
       {/* Background glow highlights */}
       <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[350px] h-[350px] bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute top-1/3 right-0 -translate-y-1/2 w-[350px] h-[350px] bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
@@ -86,8 +87,8 @@ export default function Features() {
             className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8"
           >
             {highlights.map((item, index) => (
+              <Parallax key={index} distance={index % 2 === 0 ? 20 : 80} className="h-full">
               <motion.div
-                key={index}
                 variants={itemVariants}
                 className="p-6 sm:p-7 md:p-8 rounded-2xl bg-dark-card border border-white/5 flex flex-col justify-start hover:border-white/10 transition-colors duration-300 group"
               >
@@ -101,6 +102,7 @@ export default function Features() {
                   {item.description}
                 </p>
               </motion.div>
+              </Parallax>
             ))}
           </motion.div>
         </div>

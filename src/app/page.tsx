@@ -1,5 +1,7 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
+import { Marquee, ScrollProgress } from "@/components/motion/Scroll";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
@@ -20,7 +22,9 @@ export default function Home() {
   };
 
   return (
-    <>
+    // Visitors who ask their system for less motion get fades only.
+    <MotionConfig reducedMotion="user">
+      <ScrollProgress />
       {/* Floating Navbar */}
       <Navbar onScrollToSection={handleScrollToSection} />
 
@@ -36,6 +40,11 @@ export default function Home() {
 
         {/* Services Section */}
         <Services />
+
+        <Marquee
+          top={["Institucional", "Comercial", "Eventos", "Drone"]}
+          bottom={["Fotografia", "Redes Sociais", "Pós-produção"]}
+        />
 
         {/* Portfolio Section */}
         <Portfolio />
@@ -55,6 +64,6 @@ export default function Home() {
 
       {/* Footer Section */}
       <Footer onScrollToSection={handleScrollToSection} />
-    </>
+    </MotionConfig>
   );
 }

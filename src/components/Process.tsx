@@ -1,6 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useScroll, useSpring } from "framer-motion";
+import { EASE, Reveal } from "@/components/motion/Reveal";
 import { MessageSquare, Calendar, Video, CheckCircle2 } from "lucide-react";
 
 export default function Process() {
@@ -35,29 +37,34 @@ export default function Process() {
     },
   ];
 
+  const timeline = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: timeline, offset: ["start 0.7", "end 0.6"] });
+  const fill = useSpring(scrollYProgress, { stiffness: 90, damping: 25 });
+
   return (
-    <section id="processo" className="relative py-24 bg-dark-card text-white overflow-hidden">
+    <section id="processo" className="relative py-28 md:py-40 bg-dark-card text-white overflow-hidden">
       {/* Background glow lines */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[150px] pointer-events-none" />
 
       <div className="container mx-auto px-6 relative z-10">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-20">
-          <span className="text-primary uppercase tracking-[0.25em] text-xs font-semibold mb-3 block">
+        <Reveal className="text-center max-w-3xl mx-auto mb-20 md:mb-28">
+          <span className="text-primary uppercase tracking-[0.25em] text-xs font-semibold mb-4 block">
             Fluxo de Trabalho
-            </span>
-          <h2 className="text-3xl md:text-5xl font-bold tracking-tight font-display">
+          </span>
+          <h2 className="text-4xl md:text-6xl font-bold tracking-[-0.03em] leading-[1.1] font-display">
             Como damos vida às <span className="text-primary">suas ideias</span>
           </h2>
-          <p className="text-gray-400 font-sans font-light mt-4 text-lg">
+          <p className="text-gray-400 font-sans font-light mt-6 text-lg md:text-xl">
             Um processo estruturado em etapas claras para garantir qualidade cinematográfica e entregas pontuais.
           </p>
-        </div>
+        </Reveal>
 
         {/* Timeline Desktop/Mobile */}
-        <div className="relative">
+        <div ref={timeline} className="relative">
           {/* Central Line for Desktop */}
-          <div className="hidden lg:block absolute left-1/2 transform -translate-x-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-primary/80 via-primary/30 to-transparent" />
+          <div className="hidden lg:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-white/10" />
+          <motion.div style={{ scaleY: fill }} className="hidden lg:block absolute left-1/2 -ml-px top-0 bottom-0 w-[2px] origin-top bg-primary" />
 
           {/* Left Line for Mobile & Tablet */}
           <div className="lg:hidden absolute left-4 sm:left-6 md:left-8 top-0 bottom-0 w-[1px] bg-gradient-to-b from-primary/80 via-primary/30 to-transparent" />
@@ -88,7 +95,7 @@ export default function Process() {
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: "-100px" }}
-                    transition={{ duration: 0.8, delay: index * 0.1, ease: "easeOut" }}
+                    transition={{ duration: 1, ease: EASE }}
                     className={`w-full lg:w-[calc(50%-32px)] pl-12 sm:pl-16 md:pl-20 lg:pl-0 ${
                       isEven ? "lg:pr-12 lg:text-right" : "lg:pl-12 lg:text-left"
                     }`}

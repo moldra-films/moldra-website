@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Play, X, Eye } from "lucide-react";
+import { Play, X } from "lucide-react";
+import { EASE, Reveal } from "@/components/motion/Reveal";
+import { Parallax } from "@/components/motion/Scroll";
 
 interface Project {
   id: number;
@@ -83,15 +85,15 @@ export default function Portfolio() {
     : projects.filter((project) => project.category.toLowerCase() === activeCategory.toLowerCase());
 
   return (
-    <section id="portfolio" className="relative py-24 bg-dark-bg text-white">
+    <section id="portfolio" className="relative py-28 md:py-40 bg-dark-bg text-white">
       <div className="container mx-auto px-6">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-6 md:gap-8">
+        <Reveal className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-6 md:gap-8">
           <div>
             <span className="text-primary uppercase tracking-[0.25em] text-xs font-semibold mb-3 block">
               Nosso Trabalho
             </span>
-            <h2 className="text-3xl md:text-5xl font-bold tracking-tight font-display">
+            <h2 className="text-4xl md:text-6xl font-bold tracking-[-0.03em] leading-[1.1] font-display">
               Portfólio <span className="text-primary">Cinematográfico</span>
             </h2>
           </div>
@@ -112,20 +114,21 @@ export default function Portfolio() {
               </button>
             ))}
           </div>
-        </div>
+        </Reveal>
 
         {/* Gallery Grid */}
         <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           <AnimatePresence mode="popLayout">
-            {filteredProjects.map((project) => (
+            {filteredProjects.map((project, index) => (
+              <motion.div key={project.id} layout>
+              <Parallax distance={index % 3 === 1 ? 70 : 10}>
               <motion.div
-                key={project.id}
-                layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, y: 60, scale: 0.94 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, margin: "-60px" }}
                 exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.5 }}
-                className="group relative aspect-video rounded-xl overflow-hidden border border-white/5 bg-dark-card cursor-pointer"
+                transition={{ duration: 0.9, ease: EASE }}
+                className="group relative aspect-video rounded-3xl overflow-hidden border border-white/5 bg-dark-card cursor-pointer"
                 onClick={() => setSelectedProject(project)}
               >
                 {/* Thumbnail Image */}
@@ -166,6 +169,8 @@ export default function Portfolio() {
                     {project.category}
                   </span>
                 </div>
+              </motion.div>
+              </Parallax>
               </motion.div>
             ))}
           </AnimatePresence>

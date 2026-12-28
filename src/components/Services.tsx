@@ -1,6 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { EASE, Reveal } from "@/components/motion/Reveal";
+import { HorizontalScroll } from "@/components/motion/Scroll";
 import { Camera, Video, MonitorPlay, Film, Share2, Award } from "lucide-react";
 
 export default function Services() {
@@ -37,78 +39,55 @@ export default function Services() {
     },
   ];
 
-  const containerVariants = {
-    hidden: {},
-    visible: {
-      transition: {
-        staggerChildren: 0.15,
-      },
-    },
-  } as const;
+  // Stores the cursor position so the card can draw a soft light under it.
+  const trackPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--x", `${e.clientX - box.left}px`);
+    e.currentTarget.style.setProperty("--y", `${e.clientY - box.top}px`);
+  };
 
   const cardVariants = {
-    hidden: { opacity: 0, y: 30 },
+    hidden: { opacity: 0, y: 60, scale: 0.96 },
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.8, ease: "easeOut" },
+      scale: 1,
+      transition: { duration: 0.9, ease: EASE },
     },
   } as const;
 
   return (
-    <section id="servicos" className="relative py-24 bg-dark-card text-white overflow-hidden">
-      {/* Subtle details */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
-
-      <div className="container mx-auto px-6 relative z-10">
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 md:mb-16 lg:mb-20">
-          <motion.span
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="text-primary uppercase tracking-[0.25em] text-xs font-semibold mb-3 block"
-          >
-            Nossas Especialidades
-          </motion.span>
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1 }}
-            className="text-3xl md:text-5xl font-bold tracking-tight font-display"
-          >
-            Serviços de <span className="text-primary">Produção Audiovisual</span>
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1, delay: 0.2 }}
-            className="text-gray-400 font-sans font-light mt-4 text-base md:text-lg"
-          >
-            Do desenvolvimento do roteiro à entrega final, oferecemos soluções completas para destacar sua marca no mercado.
-          </motion.p>
-        </div>
-
-        {/* Grid of Cards */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8"
-        >
+    <section id="servicos" className="relative py-28 lg:py-0 bg-dark-card text-white">
+      <HorizontalScroll
+        header={
+          <div className="text-center max-w-3xl mx-auto mb-12 px-6">
+          <Reveal>
+            <span className="text-primary uppercase tracking-[0.25em] text-xs font-semibold mb-4 block">
+              Nossas Especialidades
+            </span>
+            <h2 className="text-4xl md:text-6xl font-bold tracking-[-0.03em] leading-[1.1] font-display">
+              Serviços de <span className="text-primary">Produção Audiovisual</span>
+            </h2>
+            <p className="text-gray-400 font-sans font-light mt-6 text-base md:text-xl">
+              Do desenvolvimento do roteiro à entrega final, oferecemos soluções completas para destacar sua marca no mercado.
+            </p>
+          </Reveal>
+          </div>
+        }
+      >
           {servicesList.map((service, index) => (
             <motion.div
               key={index}
               variants={cardVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              onPointerMove={trackPointer}
               whileHover={{ y: -8, transition: { duration: 0.3 } }}
-              className="relative p-6 sm:p-7 md:p-8 rounded-2xl bg-[#0B0B0B]/60 border border-white/5 hover:border-primary/30 transition-all duration-300 group overflow-hidden service-card"
+              className="relative p-6 sm:p-7 md:p-8 rounded-3xl bg-[#0B0B0B]/60 border border-white/5 hover:border-primary/30 transition-all duration-300 group overflow-hidden service-card"
             >
               {/* Card Hover Radial Gradient Background */}
-              <div className="absolute inset-0 bg-radial-gradient from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+              <div className="spotlight absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
               {/* Icon Container with border accent */}
               <div className="w-14 h-14 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:bg-primary/10 group-hover:border-primary/45 transition-all duration-300">
@@ -129,8 +108,7 @@ export default function Services() {
               <div className="absolute bottom-0 left-0 w-0 h-[2px] bg-primary group-hover:w-full transition-all duration-500" />
             </motion.div>
           ))}
-        </motion.div>
-      </div>
+      </HorizontalScroll>
     </section>
   );
 }
