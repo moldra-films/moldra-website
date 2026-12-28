@@ -11,22 +11,13 @@ if (typeof window !== "undefined" && !(window as any).__moldraAuthFetch) {
   (window as any).__moldraAuthFetch = true;
   const originalFetch = window.fetch.bind(window);
 
-  // The photo engine also needs the token. Only these exact addresses receive it.
-  const engineOrigins = new Set(["http://127.0.0.1:8000", "http://localhost:8000"]);
-  try {
-    if (process.env.NEXT_PUBLIC_MOLDRA_ENGINE_URL) {
-      engineOrigins.add(new URL(process.env.NEXT_PUBLIC_MOLDRA_ENGINE_URL).origin);
-    }
-  } catch {}
-
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     try {
       const rawUrl =
         typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       const url = new URL(rawUrl, window.location.origin);
 
-      const ownApi = url.origin === window.location.origin;
-      if ((ownApi || engineOrigins.has(url.origin)) && url.pathname.startsWith("/api/")) {
+      if (url.origin === window.location.origin && url.pathname.startsWith("/api/")) {
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
         if (token) {
