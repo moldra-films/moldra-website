@@ -95,12 +95,11 @@ function ClientPortalContent() {
     if (!userEmail) return false;
     
     const isEmailMatch = p.clientName.toLowerCase() === userEmail.toLowerCase();
-    const isCompanyMatch = userCompany && p.clientName.toLowerCase() === userCompany.toLowerCase();
     
     const matchedClientObj = clients.find((c) => c.email.toLowerCase() === userEmail.toLowerCase());
     const isMatchedClientCompany = matchedClientObj && p.clientName.toLowerCase() === matchedClientObj.company.toLowerCase();
 
-    return isEmailMatch || isCompanyMatch || isMatchedClientCompany;
+    return isEmailMatch || isMatchedClientCompany;
   });
 
   useEffect(() => {

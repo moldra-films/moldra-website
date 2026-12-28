@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { markSynced, forgetSynced, forgetItem, useSyncedSave } from "@/lib/syncedSave";
 import { AlertTriangle, Trash2, X, RefreshCw } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -223,8 +224,9 @@ interface AdminContextProps {
   confirmModal: (options: ConfirmModalOptions) => void;
 }
 
-/** Highest id + 1. Counting items would repeat an id after something is deleted. */
-const nextId = (items: { id: number }[]) => items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+// Time-based ids: two open tabs never give the same id to different items.
+let lastId = 0;
+const nextId = (_items?: unknown) => (lastId = Math.max(Date.now(), lastId + 1));
 
 const AdminContext = createContext<AdminContextProps | undefined>(undefined);
 
@@ -284,17 +286,17 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const loadData = () => {
       const noCacheOptions = { cache: "no-store" as const, headers: { "Cache-Control": "no-cache" } };
       Promise.all([
-        fetch("/api/event-media", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/transactions", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/leads", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/clients", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/projects", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/tasks", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/equipments", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/locations", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/contracts", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/notifications", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
-        fetch("/api/service-types", noCacheOptions).then((res) => res.ok ? res.json() : []).catch(() => []),
+        fetch("/api/event-media", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/transactions", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/leads", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/clients", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/projects", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/tasks", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/equipments", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/locations", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/contracts", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/notifications", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
+        fetch("/api/service-types", noCacheOptions).then((res) => res.ok ? res.json() : null).catch(() => null),
       ])
         .then(([
           eventMediaData,
@@ -309,17 +311,24 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           notificationsData,
           serviceTypesData
         ]) => {
+          // What the server returned is the baseline: only later changes are saved.
+          // If a list failed to load, nothing is ever written back for it.
+          const apply = (url: string, data: any, setter: (value: any[]) => void) => {
+            if (Array.isArray(data)) markSynced(url, data);
+            else forgetSynced(url);
+            setter(Array.isArray(data) ? data : []);
+          };
+
           // Process eventMediaData migrations safely
           if (Array.isArray(eventMediaData)) {
+            markSynced("/api/event-media", eventMediaData);
             const oldSubdomain = "pub-3afde87ff96b7a4df43f2365f22e537e.r2.dev";
             const newSubdomain = "pub-5c8ecaf928ac40f487ff1d7bf6b4b629.r2.dev";
-            let migrated = false;
 
             const migratedData = eventMediaData.map((event: any) => {
               const photos = Array.isArray(event?.photos) ? event.photos : [];
               const updatedPhotos = photos.map((photo: any) => {
                 if (photo?.url?.includes(oldSubdomain)) {
-                  migrated = true;
                   return {
                     ...photo,
                     url: photo.url.replace(oldSubdomain, newSubdomain),
@@ -334,25 +343,21 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             });
 
             setEventMedias(migratedData);
-            if (migrated) {
-              fetch("/api/event-media", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(migratedData),
-              }).catch((e) => console.error("Error saving migrated R2 database:", e));
-            }
           }
 
           // Sync database values to React states safely
-          if (Array.isArray(transactionsData)) setTransactions(transactionsData);
-          if (Array.isArray(leadsData)) setLeads(leadsData);
-          if (Array.isArray(clientsData)) setClients(clientsData);
-          if (Array.isArray(projectsData)) setProjects(projectsData);
-          if (Array.isArray(tasksData)) setTasks(tasksData);
-          if (Array.isArray(equipmentsData)) setEquipments(equipmentsData);
-          if (Array.isArray(locationsData)) setLocations(locationsData);
-          if (Array.isArray(contractsData)) setContracts(contractsData);
-          if (Array.isArray(notificationsData)) setNotifications(notificationsData);
+          apply("/api/transactions", transactionsData, setTransactions);
+          apply("/api/leads", leadsData, setLeads);
+          apply("/api/clients", clientsData, setClients);
+          apply("/api/projects", projectsData, setProjects);
+          apply("/api/tasks", tasksData, setTasks);
+          apply("/api/equipments", equipmentsData, setEquipments);
+          apply("/api/locations", locationsData, setLocations);
+          apply("/api/contracts", contractsData, setContracts);
+          apply("/api/notifications", notificationsData, setNotifications);
+          if (!Array.isArray(eventMediaData)) forgetSynced("/api/event-media");
+          if (Array.isArray(serviceTypesData)) markSynced("/api/service-types", serviceTypesData);
+          else forgetSynced("/api/service-types");
           if (Array.isArray(serviceTypesData) && serviceTypesData.length > 0) setServiceTypes(serviceTypesData);
         })
         .catch((err) => {
@@ -384,116 +389,18 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => authListener.subscription.unsubscribe();
   }, []);
 
-  // Save to Database when state changes and loaded is complete (never send empty arrays)
-  useEffect(() => {
-    if (isLoaded && leads.length > 0 && typeof window !== "undefined") {
-      fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(leads),
-      }).catch((err) => console.error("Error saving leads:", err));
-    }
-  }, [leads, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && clients.length > 0 && typeof window !== "undefined") {
-      fetch("/api/clients", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(clients),
-      }).catch((err) => console.error("Error saving clients:", err));
-    }
-  }, [clients, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && projects.length > 0 && typeof window !== "undefined") {
-      fetch("/api/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(projects),
-      }).catch((err) => console.error("Error saving projects:", err));
-    }
-  }, [projects, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && tasks.length > 0 && typeof window !== "undefined") {
-      fetch("/api/tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(tasks),
-      }).catch((err) => console.error("Error saving tasks:", err));
-    }
-  }, [tasks, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && transactions.length > 0 && typeof window !== "undefined") {
-      fetch("/api/transactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(transactions),
-      }).catch((err) => console.error("Error saving transactions:", err));
-    }
-  }, [transactions, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && equipments.length > 0 && typeof window !== "undefined") {
-      fetch("/api/equipments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(equipments),
-      }).catch((err) => console.error("Error saving equipments:", err));
-    }
-  }, [equipments, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && locations.length > 0 && typeof window !== "undefined") {
-      fetch("/api/locations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(locations),
-      }).catch((err) => console.error("Error saving locations:", err));
-    }
-  }, [locations, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && contracts.length > 0 && typeof window !== "undefined") {
-      fetch("/api/contracts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(contracts),
-      }).catch((err) => console.error("Error saving contracts:", err));
-    }
-  }, [contracts, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && notifications.length > 0 && typeof window !== "undefined") {
-      fetch("/api/notifications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(notifications),
-      }).catch((err) => console.error("Error saving notifications:", err));
-    }
-  }, [notifications, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && serviceTypes.length > 0 && typeof window !== "undefined") {
-      fetch("/api/service-types", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(serviceTypes),
-      }).catch((err) => console.error("Error saving service types:", err));
-    }
-  }, [serviceTypes, isLoaded]);
-
-  useEffect(() => {
-    if (isLoaded && eventMedias.length > 0 && typeof window !== "undefined") {
-      fetch("/api/event-media", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(eventMedias),
-      }).catch((err) => console.error("Error saving event-medias database to Supabase:", err));
-    }
-  }, [eventMedias, isLoaded]);
+  // Save only what changed (see src/lib/syncedSave.ts)
+  useSyncedSave("/api/leads", leads, isLoaded);
+  useSyncedSave("/api/clients", clients, isLoaded);
+  useSyncedSave("/api/projects", projects, isLoaded);
+  useSyncedSave("/api/tasks", tasks, isLoaded);
+  useSyncedSave("/api/transactions", transactions, isLoaded);
+  useSyncedSave("/api/equipments", equipments, isLoaded);
+  useSyncedSave("/api/locations", locations, isLoaded);
+  useSyncedSave("/api/contracts", contracts, isLoaded);
+  useSyncedSave("/api/notifications", notifications, isLoaded);
+  useSyncedSave("/api/service-types", serviceTypes, isLoaded);
+  useSyncedSave("/api/event-media", eventMedias, isLoaded);
 
   // Lead actions
   const addLead = (lead: Omit<Lead, "id">) => {
@@ -697,6 +604,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const listRes = await fetch("/api/transactions");
         if (listRes.ok) {
           const list = await listRes.json();
+          markSynced("/api/transactions", list);
           setTransactions(list);
           return;
         }
@@ -713,16 +621,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const updated = transactions.map((trans) => (trans.id === id ? { ...trans, status: "Pago" as const } : trans));
     setTransactions(updated);
 
-    try {
-      await fetch("/api/transactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updated),
-      });
-    } catch (err) {
-      console.error("Error updating transaction in R2:", err);
-    }
-
     const t = transactions.find((trans) => trans.id === id);
     if (t) {
       addNotification("Pagamento recebido", `Transação de R$ ${t.value.toLocaleString()} foi confirmada como Paga.`, "payment");
@@ -730,6 +628,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const deleteTransaction = async (id: number) => {
+    forgetItem("/api/transactions", id); // the DELETE below handles it
     setTransactions((prev) => prev.filter((trans) => trans.id !== id));
 
     try {
@@ -755,8 +654,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const addEquipment = (equipment: Omit<Equipment, "id">) => {
     setEquipments((prev) => {
-      const nextId = prev.length > 0 ? Math.max(...prev.map((e) => e.id)) + 1 : 1;
-      return [...prev, { ...equipment, id: nextId }];
+      return [...prev, { ...equipment, id: nextId(prev) }];
     });
     addNotification("Equipamento cadastrado", `O item '${equipment.name}' foi registrado no inventário técnico.`, "maintenance");
   };
@@ -774,8 +672,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const addLocation = (location: Omit<Location, "id">) => {
     setLocations((prev) => {
-      const nextId = prev.length > 0 ? Math.max(...prev.map((l) => l.id)) + 1 : 1;
-      return [...prev, { ...location, id: nextId }];
+      return [...prev, { ...location, id: nextId(prev) }];
     });
   };
 
@@ -886,17 +783,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const updateEventMedia = (id: number, updatedFields: Partial<EventMedia>) => {
-    setEventMedias((prev) => {
-      const next = prev.map((e) => (e.id === id ? { ...e, ...updatedFields } : e));
-      if (typeof window !== "undefined") {
-        fetch("/api/event-media", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(next),
-        }).catch((err) => console.error("Error direct saving event-medias:", err));
-      }
-      return next;
-    });
+    setEventMedias((prev) => prev.map((e) => (e.id === id ? { ...e, ...updatedFields } : e)));
   };
 
   return (

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
-import { replaceServiceTypes } from "@/lib/replaceRows";
+import { parseChanges, saveServiceTypes } from "@/lib/saveRows";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -36,16 +36,12 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    if (!Array.isArray(body)) {
-      return NextResponse.json({ error: "Invalid payload, must be an array" }, { status: 400 });
+    const changes = parseChanges(body);
+    if (!changes) {
+      return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
     }
 
-    // Safety guard: never wipe table on empty array
-    if (body.length === 0) {
-      return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
-    }
-
-    await replaceServiceTypes(body);
+    await saveServiceTypes(changes.upsert, changes.remove);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

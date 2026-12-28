@@ -278,6 +278,11 @@ export default function FinanceTab() {
 
   // Save changes to backend
   const saveEntity = async (entity: string, data: any) => {
+    const removedTransactionIds =
+      entity === "transactions"
+        ? transactions.filter((t) => !data.some((d: any) => d.id === t.id)).map((t) => t.id)
+        : [];
+
     // Optimistically update React state immediately for snappy UI
     if (entity === "transactions") setTransactions(data);
     if (entity === "bank-accounts") setBankAccounts(data);
@@ -304,7 +309,7 @@ export default function FinanceTab() {
         await fetch("/api/transactions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data)
+          body: JSON.stringify({ upsert: data, delete: removedTransactionIds })
         }).catch(e => console.error("Failed to sync to Supabase transactions table:", e));
       }
       

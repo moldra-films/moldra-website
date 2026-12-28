@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth, unauthorized } from "@/lib/apiAuth";
 import { guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
-import { replaceRows } from "@/lib/replaceRows";
+import { parseChanges, saveRows } from "@/lib/saveRows";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -66,19 +66,16 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    if (!Array.isArray(body)) {
-      return NextResponse.json({ error: "Invalid payload, must be an array" }, { status: 400 });
+    const changes = parseChanges(body);
+    if (!changes) {
+      return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
     }
-
-    // Safety guard: never wipe table on empty array
-    if (body.length === 0) {
-      return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
-    }
+    const items = changes.upsert;
 
 
     // 2. Insert new clients
-    if (body.length > 0) {
-      const insertRowsWithLogo = body.map((client: any) => ({
+    if (items.length > 0 || changes.remove.length > 0) {
+      const insertRowsWithLogo = items.map((client: any) => ({
         id: client.id,
         name: client.name,
         company: client.company,
@@ -94,11 +91,11 @@ export async function POST(request: Request) {
       }));
 
       try {
-        await replaceRows("clients", insertRowsWithLogo);
+        await saveRows("clients", insertRowsWithLogo, changes.remove);
       } catch (insertError) {
         // Fallback without logo_url column if schema doesn't have it yet
         console.warn("Retrying client insert without logo_url column:", insertError);
-        const fallbackRows = body.map((client: any) => ({
+        const fallbackRows = items.map((client: any) => ({
           id: client.id,
           name: client.name,
           company: client.company,
@@ -111,7 +108,7 @@ export async function POST(request: Request) {
           responsible: client.responsible,
           notes: client.logoUrl ? JSON.stringify({ notes: client.notes || "", logoUrl: client.logoUrl }) : (client.notes || ""),
         }));
-        await replaceRows("clients", fallbackRows);
+        await saveRows("clients", fallbackRows, changes.remove);
       }
     }
 

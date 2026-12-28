@@ -22,7 +22,6 @@ export interface AuthContext {
   id: string;
   email: string;
   isAdmin: boolean;
-  metadata: Record<string, any>;
 }
 
 function bearerToken(request: Request): string | null {
@@ -67,7 +66,6 @@ export async function getAuth(request: Request): Promise<AuthContext | null> {
       id: user.id,
       email,
       isAdmin,
-      metadata: (user.user_metadata as Record<string, any>) || {},
     };
   } catch {
     return null;

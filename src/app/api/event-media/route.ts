@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth, guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
-import { replaceRows } from "@/lib/replaceRows";
+import { parseChanges, saveRows } from "@/lib/saveRows";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -84,17 +84,14 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    if (!Array.isArray(body)) {
-      return NextResponse.json({ error: "Invalid payload, must be an array" }, { status: 400 });
+    const changes = parseChanges(body);
+    if (!changes) {
+      return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
     }
-
-    // Safety guard: never wipe table on empty array
-    if (body.length === 0) {
-      return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
-    }
+    const items = changes.upsert;
 
     // Safety guard: never persist watermarked preview URLs over the real originals.
-    const hasPreviewUrls = body.some(
+    const hasPreviewUrls = items.some(
       (event: any) =>
         Array.isArray(event?.photos) &&
         event.photos.some((p: any) => typeof p?.url === "string" && p.url.includes("/api/photos/preview"))
@@ -105,8 +102,8 @@ export async function POST(request: Request) {
 
 
     // 2. Insert new events
-    if (body.length > 0) {
-      const insertRows = body.map((event: any) => {
+    if (items.length > 0 || changes.remove.length > 0) {
+      const insertRows = items.map((event: any) => {
         const coverUrl = event.coverUrl && typeof event.coverUrl === "string" && event.coverUrl.trim().length > 0
           ? event.coverUrl.trim()
           : null;
@@ -150,12 +147,12 @@ export async function POST(request: Request) {
       });
 
       try {
-        await replaceRows("event_medias", insertRows);
+        await saveRows("event_medias", insertRows, changes.remove);
       } catch (insertError: any) {
         // Fallback without cover_url and cover_position columns if table does not have them
         console.warn("Retrying insert without cover columns:", insertError.message);
         const fallbackRows = insertRows.map(({ cover_url, cover_position, ...rest }: any) => rest);
-        await replaceRows("event_medias", fallbackRows);
+        await saveRows("event_medias", fallbackRows, changes.remove);
       }
     }
 

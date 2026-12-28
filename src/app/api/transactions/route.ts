@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabaseServer";
-import { replaceRows } from "@/lib/replaceRows";
+import { parseChanges, saveRows } from "@/lib/saveRows";
 import { FinanceDb } from "@/lib/db/financeDb";
 import { guardAdmin } from "@/lib/apiAuth";
 
@@ -84,33 +84,23 @@ export async function GET(request: Request) {
   }
 }
 
+/** Keeps ids inside the range used by the existing rows. */
+function toRowId(value: unknown): number {
+  let numId = typeof value === "number" ? value : parseInt(String(value).replace(/\D/g, ""), 10);
+  if (numId > 2147483647) numId = (numId % 2000000000) + 1;
+  return numId;
+}
+
 export async function POST(request: Request) {
+  const denied = await guardAdmin(request);
+  if (denied) return denied;
   try {
     const payload = await request.json();
+    const changes = parseChanges(payload);
 
-    if (Array.isArray(payload)) {
-      // Full-table replacement is an admin-only operation.
-      const denied = await guardAdmin(request);
-      if (denied) return denied;
-
-      // Safety guard: never wipe table on empty array
-      if (payload.length === 0) {
-        return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
-      }
-
-      // Overwrite database (Admin sync)
-
-      // 2. Insert new transactions
-      if (payload.length > 0) {
-        const insertRows = payload.map((trans: any, index: number) => {
-          let numId = typeof trans.id === "number" ? trans.id : parseInt(String(trans.id).replace(/\D/g, ""), 10);
-          if (isNaN(numId) || !numId) {
-            numId = index + 1;
-          }
-          // Cap to standard postgres 4-byte or 8-byte int limit
-          if (numId > 2147483647) {
-            numId = numId % 2000000000 + 1;
-          }
+    if (changes) {
+        const insertRows = changes.upsert.map((trans: any, index: number) => {
+          const numId = toRowId(trans.id) || Date.now() % 2000000000 + index;
 
           return {
             id: numId,
@@ -124,8 +114,7 @@ export async function POST(request: Request) {
           };
         });
 
-        await replaceRows("transactions", insertRows);
-      }
+        await saveRows("transactions", insertRows, changes.remove.map(toRowId).filter(Boolean));
       return NextResponse.json({ success: true });
     } else {
       // Append single transaction
@@ -156,9 +145,7 @@ export async function POST(request: Request) {
 
       if (insertError) throw insertError;
 
-      // Photo-gallery sales are recorded by anonymous buyers, who can no longer
-      // write notifications directly (that table is admin-only). Create the
-      // admin notification here, on the server. Best effort: never fail the sale.
+      // Notify the admin about a gallery sale. Best effort: never fail the sale.
       if (insertRow.category === "Galeria de Fotos") {
         try {
           const { data: lastNotif } = await supabase
@@ -199,7 +186,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Missing id parameter" }, { status: 400 });
     }
 
-    const numId = parseInt(idParam, 10);
+    const numId = toRowId(idParam);
 
     // 1. Fetch transaction details first to check for any linked payment
     const { data: txData } = await supabase

@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabaseServer";
-import { replaceRows } from "@/lib/replaceRows";
+import { parseChanges, saveRows } from "@/lib/saveRows";
 import { getAuth, unauthorized, type AuthContext } from "@/lib/apiAuth";
 
-// A project belongs to a client user if its clientName matches the user's e-mail,
-// the company on their profile, or the company of their client record.
+// A project belongs to a client user if its clientName matches the user's e-mail
+// or the company of their client record (which only an admin can edit). Nothing
+// the user can change about their own account is trusted here.
 async function ownedProjectFilter(auth: AuthContext) {
   const names = new Set<string>([auth.email]);
-  const company = auth.metadata?.company;
-  if (typeof company === "string" && company.trim()) names.add(company.trim().toLowerCase());
   try {
     const { data } = await supabase.from("clients").select("email, company");
     for (const c of data || []) {
@@ -76,16 +75,18 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    if (!Array.isArray(body)) {
-      return NextResponse.json({ error: "Invalid payload, must be an array" }, { status: 400 });
+    const changes = parseChanges(body);
+    if (!changes) {
+      return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
     }
+    const items = changes.upsert;
 
     // Client users (client portal) may only comment on / approve their own
     // projects. Never replace the table on their behalf.
     if (!auth.isAdmin) {
       const owns = await ownedProjectFilter(auth);
       let updated = 0;
-      for (const proj of body) {
+      for (const proj of items) {
         if (!proj || typeof proj.id !== "number") continue;
         const { data: existing } = await supabase
           .from("projects")
@@ -104,15 +105,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, updated });
     }
 
-    // Safety guard: never wipe table on empty array
-    if (body.length === 0) {
-      return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
-    }
-
-
     // 2. Insert new projects
-    if (body.length > 0) {
-      const insertRows = body.map((proj: any) => ({
+    if (items.length > 0 || changes.remove.length > 0) {
+      const insertRows = items.map((proj: any) => ({
         id: proj.id,
         name: proj.name,
         client_name: proj.clientName,
@@ -131,7 +126,7 @@ export async function POST(request: Request) {
         version: proj.version || "v1",
       }));
 
-      await replaceRows("projects", insertRows);
+      await saveRows("projects", insertRows, changes.remove);
     }
 
     return NextResponse.json({ success: true });

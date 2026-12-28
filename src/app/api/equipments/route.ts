@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
-import { replaceRows } from "@/lib/replaceRows";
+import { parseChanges, saveRows } from "@/lib/saveRows";
 import { FinanceDb } from "@/lib/db/financeDb";
 
 export const dynamic = "force-dynamic";
@@ -59,14 +59,11 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    if (!Array.isArray(body)) {
-      return NextResponse.json({ error: "Invalid payload, must be an array" }, { status: 400 });
+    const changes = parseChanges(body);
+    if (!changes) {
+      return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
     }
-
-    // Safety guard: never wipe table on empty array
-    if (body.length === 0) {
-      return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
-    }
+    const items = changes.upsert;
 
     // 1. Save photos map safely to R2-synced finance database
     try {
@@ -76,7 +73,7 @@ export async function POST(request: Request) {
       }
 
       const photosMap = financeDb.equipmentPhotos;
-      body.forEach((eq: any) => {
+      items.forEach((eq: any) => {
         if (eq.photos) {
           photosMap[eq.id] = eq.photos;
         }
@@ -89,8 +86,8 @@ export async function POST(request: Request) {
 
 
     // 3. Insert new equipments in Supabase (excluding photos field)
-    if (body.length > 0) {
-      const insertRows = body.map((eq: any) => ({
+    if (items.length > 0 || changes.remove.length > 0) {
+      const insertRows = items.map((eq: any) => ({
         id: eq.id,
         name: eq.name,
         category: eq.category,
@@ -100,7 +97,7 @@ export async function POST(request: Request) {
         responsible: eq.responsible,
       }));
 
-      await replaceRows("equipments", insertRows);
+      await saveRows("equipments", insertRows, changes.remove);
     }
 
     return NextResponse.json({ success: true });

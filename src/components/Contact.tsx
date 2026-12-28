@@ -55,13 +55,23 @@ export default function Contact() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    
-    // Simulate submission
-    setTimeout(() => {
-      setLoading(false);
+    setErrorMsg("");
+    try {
+      const website = new FormData(e.currentTarget).get("website");
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...formData, website }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Não foi possível enviar agora.");
+      }
       setIsSubmitted(true);
       setFormData({
         nome: "",
@@ -71,7 +81,12 @@ export default function Contact() {
         tipoProjeto: "Vídeo Institucional",
         mensagem: "",
       });
-    }, 1500);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "Não foi possível enviar agora.";
+      setErrorMsg(`${reason} Se preferir, chame no WhatsApp.`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleChange = (
@@ -296,6 +311,12 @@ export default function Contact() {
                         className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3.5 text-base md:text-sm text-white focus:outline-none focus:border-primary transition-all duration-300 resize-none font-sans font-light"
                       />
                     </div>
+
+                    <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+
+                    {errorMsg && (
+                      <p role="alert" className="text-sm text-red-400 font-sans">{errorMsg}</p>
+                    )}
 
                     {/* Submit Button */}
                     <button
