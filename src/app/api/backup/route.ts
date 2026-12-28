@@ -19,6 +19,7 @@ export async function collectFullBackupData() {
     notificationsRes,
     serviceTypesRes,
     eventMediaRes,
+    galleriesRes,
   ] = await Promise.all([
     supabase.from("leads").select("*").order("id", { ascending: true }),
     supabase.from("clients").select("*").order("id", { ascending: true }),
@@ -30,12 +31,13 @@ export async function collectFullBackupData() {
     supabase.from("notifications").select("*").order("id", { ascending: true }),
     supabase.from("service_types").select("*").order("id", { ascending: true }),
     supabase.from("event_medias").select("*").order("id", { ascending: true }),
+    supabase.from("private_galleries").select("*").order("created_at", { ascending: true }),
   ]);
 
   // A failed query must not turn into a silently empty section of the backup.
   const failed = [
     leadsRes, clientsRes, projectsRes, tasksRes, equipmentsRes,
-    locationsRes, contractsRes, notificationsRes, serviceTypesRes, eventMediaRes,
+    locationsRes, contractsRes, notificationsRes, serviceTypesRes, eventMediaRes, galleriesRes,
   ].find((res) => res.error);
   if (failed?.error) {
     throw new Error(`Falha ao ler o banco para o backup: ${failed.error.message}`);
@@ -67,6 +69,7 @@ export async function collectFullBackupData() {
       notifications: notificationsRes.data || [],
       serviceTypes: (serviceTypesRes.data || []).map((s: any) => s.name || s),
       eventMedia: eventMediaRes.data || [],
+      privateGalleries: galleriesRes.data || [],
       finance: financeData,
       adminAccounts,
     },
@@ -80,6 +83,7 @@ export async function collectFullBackupData() {
       contracts: contractsRes.data?.length || 0,
       notifications: notificationsRes.data?.length || 0,
       eventMedia: eventMediaRes.data?.length || 0,
+      privateGalleries: galleriesRes.data?.length || 0,
       transactions: financeData?.transactions?.length || 0,
       bankAccounts: financeData?.bankAccounts?.length || 0,
     }

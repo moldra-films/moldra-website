@@ -15,7 +15,7 @@ import FinanceTab from "@/components/admin/FinanceTab";
 import InventoryTab from "@/components/admin/InventoryTab";
 import ApprovalTab from "@/components/admin/ApprovalTab";
 import AICopilotTab from "@/components/admin/AICopilotTab";
-import EventMediaTab from "@/components/admin/EventMediaTab";
+import GalleriesArea from "@/components/admin/GalleriesArea";
 import SettingsTab from "@/components/admin/SettingsTab";
 
 export default function AdminPage() {
@@ -66,7 +66,7 @@ export default function AdminPage() {
       case "approval":
         return <ApprovalTab />;
       case "event-media":
-        return <EventMediaTab />;
+        return <GalleriesArea />;
       case "copilot":
         return <AICopilotTab />;
       case "settings":

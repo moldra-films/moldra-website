@@ -195,6 +195,14 @@ export async function POST(request: Request) {
       restorationSummary.eventMedia = rows.length;
     }
 
+    // Private galleries are only added back or updated, never removed: deleting the
+    // record would orphan client files that a backup cannot recreate.
+    if (Array.isArray(data.privateGalleries) && data.privateGalleries.length > 0) {
+      const { error } = await supabase.from("private_galleries").upsert(data.privateGalleries, { onConflict: "id" });
+      if (error) throw new Error(error.message);
+      restorationSummary.privateGalleries = data.privateGalleries.length;
+    }
+
     // 12. Restore Finance Data (Bank accounts, transactions, billings, payables, goals, assets)
     if (data.finance && typeof data.finance === "object") {
       await FinanceDb.save(data.finance);
