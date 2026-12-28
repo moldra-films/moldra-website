@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 import { KeyRound, Mail, AlertCircle } from "lucide-react";
 
@@ -133,6 +134,10 @@ export default function AdminLoginPage() {
           >
             {loading ? "Autenticando..." : "Entrar no Painel"}
           </button>
+
+          <Link href="/redefinir-senha" className="block text-center text-[11px] text-primary hover:underline">
+            Esqueceu a senha?
+          </Link>
         </form>
       </div>
     </div>
