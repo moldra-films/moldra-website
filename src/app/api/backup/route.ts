@@ -30,8 +30,17 @@ export async function collectFullBackupData() {
     supabase.from("contracts").select("*").order("id", { ascending: true }),
     supabase.from("notifications").select("*").order("id", { ascending: true }),
     supabase.from("service_types").select("*").order("id", { ascending: true }),
-    supabase.from("event_media").select("*").order("id", { ascending: true }),
+    supabase.from("event_medias").select("*").order("id", { ascending: true }),
   ]);
+
+  // A failed query must not turn into a silently empty section of the backup.
+  const failed = [
+    leadsRes, clientsRes, projectsRes, tasksRes, equipmentsRes,
+    locationsRes, contractsRes, notificationsRes, serviceTypesRes, eventMediaRes,
+  ].find((res) => res.error);
+  if (failed?.error) {
+    throw new Error(`Falha ao ler o banco para o backup: ${failed.error.message}`);
+  }
 
   const financeData = await FinanceDb.load().catch(() => null);
 

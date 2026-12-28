@@ -34,7 +34,12 @@ export async function POST(request: Request) {
         })
       );
     } catch (safetyErr) {
-      console.warn("Safety backup warning:", safetyErr);
+      // Restoring deletes rows, so never proceed without a copy of the current state.
+      console.error("Safety backup failed:", safetyErr);
+      return NextResponse.json(
+        { error: "Não foi possível salvar a cópia de segurança. Nada foi restaurado." },
+        { status: 500 }
+      );
     }
 
     const restorationSummary: Record<string, number> = {};
@@ -195,16 +200,25 @@ export async function POST(request: Request) {
 
     // 11. Restore Event Media
     if (Array.isArray(data.eventMedia) && data.eventMedia.length > 0) {
-      await supabase.from("event_media").delete().neq("id", -1);
       const rows = data.eventMedia.map((em: any) => ({
         id: em.id,
         name: em.name,
         date: em.date,
-        price_per_photo: em.price_per_photo || em.pricePerPhoto || 15,
-        package_price: em.package_price || em.packagePrice || 199,
+        price_per_photo: em.price_per_photo ?? em.pricePerPhoto ?? 15,
+        package_price: em.package_price ?? em.packagePrice ?? 199,
         photos: em.photos || [],
       }));
-      await supabase.from("event_media").insert(rows);
+
+      // Write first and remove the extras only afterwards: a failure never empties the gallery.
+      const { error: upsertError } = await supabase.from("event_medias").upsert(rows);
+      if (upsertError) throw new Error(`Falha ao restaurar eventos: ${upsertError.message}`);
+
+      const { error: deleteError } = await supabase
+        .from("event_medias")
+        .delete()
+        .not("id", "in", `(${rows.map((r: any) => Number(r.id)).join(",")})`);
+      if (deleteError) throw new Error(`Falha ao remover eventos antigos: ${deleteError.message}`);
+
       restorationSummary.eventMedia = rows.length;
     }
 
