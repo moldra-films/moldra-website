@@ -22,9 +22,16 @@ export async function GET(request: Request) {
       );
     }
 
+    // Raster images only: HTML or SVG served from our domain could run scripts.
+    const contentType = (res.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(contentType)) {
+      return NextResponse.json({ error: "Not an image" }, { status: 415 });
+    }
+
     const blob = await res.blob();
     const headers = new Headers();
-    headers.set("Content-Type", res.headers.get("Content-Type") || "image/jpeg");
+    headers.set("Content-Type", contentType);
+    headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Cache-Control", "public, max-age=31536000");
 
     return new Response(blob, {

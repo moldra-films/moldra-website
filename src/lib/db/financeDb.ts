@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
-import { r2, bucketName } from "../r2Client";
+import { bucketName } from "../r2Client";
+import { getPrivate, putPrivate } from "../privateStore";
 import { 
   BankAccount, 
   Transaction, 
@@ -366,49 +366,21 @@ const SEED_DATA: FinanceDatabase = {
 export class FinanceDb {
   private static cache: FinanceDatabase | null = null;
 
-  // Pull database from Cloudflare R2
+  // Pull database from Cloudflare R2. Returns null only when the file does not
+  // exist yet; a read failure throws so that stale data is never saved over it.
   private static async pullFromR2(): Promise<FinanceDatabase | null> {
     if (!bucketName) {
       console.warn("R2_BUCKET_NAME not configured. Skipping R2 database pull.");
       return null;
     }
-    try {
-      console.log(`Downloading database from R2: ${R2_DB_KEY}...`);
-      const command = new GetObjectCommand({
-        Bucket: bucketName,
-        Key: R2_DB_KEY,
-      });
-      const response = await r2.send(command);
-      const jsonStr = await response.Body?.transformToString();
-      if (jsonStr) {
-        return JSON.parse(jsonStr);
-      }
-    } catch (err: any) {
-      if (err.name === "NoSuchKey" || err.$metadata?.httpStatusCode === 404) {
-        console.log("Database file not found in R2. A fresh one will be uploaded.");
-      } else {
-        console.error("Error pulling financial database from R2:", err);
-      }
-    }
-    return null;
+    const jsonStr = await getPrivate(R2_DB_KEY);
+    return jsonStr ? JSON.parse(jsonStr) : null;
   }
 
   // Push database to Cloudflare R2
   private static async pushToR2(data: FinanceDatabase): Promise<void> {
     if (!bucketName) return;
-    try {
-      console.log(`Uploading database to R2: ${R2_DB_KEY}...`);
-      const command = new PutObjectCommand({
-        Bucket: bucketName,
-        Key: R2_DB_KEY,
-        Body: JSON.stringify(data, null, 2),
-        ContentType: "application/json",
-      });
-      await r2.send(command);
-      console.log("Financial database successfully synced to Cloudflare R2.");
-    } catch (err) {
-      console.error("Error pushing financial database to R2:", err);
-    }
+    await putPrivate(R2_DB_KEY, JSON.stringify(data, null, 2));
   }
 
   // Load database (Cloudflare R2 cloud storage -> fallback local file -> seed default)

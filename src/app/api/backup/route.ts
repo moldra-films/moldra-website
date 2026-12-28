@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
 import { FinanceDb } from "@/lib/db/financeDb";
-import { r2, bucketName } from "@/lib/r2Client";
-import { PutObjectCommand, ListObjectsV2Command, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getPrivate, putPrivate } from "@/lib/privateStore";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -47,11 +46,7 @@ export async function collectFullBackupData() {
   // Also read admin accounts if available in R2
   let adminAccounts: any[] = [];
   try {
-    const accRes = await r2.send(new GetObjectCommand({
-      Bucket: bucketName,
-      Key: "db/admin-accounts.json",
-    }));
-    const str = await accRes.Body?.transformToString();
+    const str = await getPrivate("db/admin-accounts.json");
     if (str) adminAccounts = JSON.parse(str);
   } catch {}
 
@@ -132,14 +127,7 @@ export async function POST(request: Request) {
     const dateStamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
     const key = `backups/moldra-backup-${dateStamp}.json`;
 
-    await r2.send(
-      new PutObjectCommand({
-        Bucket: bucketName,
-        Key: key,
-        Body: JSON.stringify(backup, null, 2),
-        ContentType: "application/json",
-      })
-    );
+    await putPrivate(key, JSON.stringify(backup, null, 2));
 
     return NextResponse.json({
       success: true,

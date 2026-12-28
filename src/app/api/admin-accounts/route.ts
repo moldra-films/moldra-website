@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase, usingServiceRole } from "@/lib/supabaseServer";
 import { getAuth, unauthorized, forbidden } from "@/lib/apiAuth";
+import { replaceRows } from "@/lib/replaceRows";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -12,34 +13,6 @@ export async function GET(request: Request) {
     const { data, error } = await supabase.from("profiles").select("*");
     if (error) throw error;
     
-    // Seed default admin accounts if table is empty
-    if (!data || data.length === 0) {
-      const DEFAULT_SEEDS = [
-        { id: "default-1", email: "admin@moldrafilms.com.br", name: "Administrador", role: "admin", created_at: new Date().toISOString(), avatar_url: "" },
-        { id: "default-2", email: "mikelly@moldrafilms.com.br", name: "Mikelly Maduro", role: "admin", created_at: new Date().toISOString(), avatar_url: "" },
-        { id: "default-3", email: "natalia@moldrafilms.com.br", name: "Natália Camurça", role: "admin", created_at: new Date().toISOString(), avatar_url: "" }
-      ];
-      try {
-        await supabase.from("profiles").insert(DEFAULT_SEEDS);
-      } catch (seedErr) {
-        console.warn("Could not insert default seeds with avatar_url:", seedErr);
-      }
-      
-      const mapped = DEFAULT_SEEDS.map((profile: any) => ({
-        id: profile.id,
-        email: profile.email,
-        name: profile.name,
-        role: profile.role,
-        avatarUrl: profile.avatar_url || "",
-        createdAt: profile.created_at
-      }));
-      return NextResponse.json(auth.isAdmin ? mapped : mapped.filter((a: any) => String(a.email).toLowerCase() === auth.email), {
-        headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
-        },
-      });
-    }
-
     const mapped = (data || []).map((profile: any) => {
       let avatarUrl = profile.avatar_url || profile.avatarUrl || "";
       let displayName = profile.name || profile.email?.split("@")[0] || "Usuário";
@@ -72,14 +45,8 @@ export async function GET(request: Request) {
       },
     });
   } catch (err: any) {
-    console.warn("Failed to read from Supabase 'profiles' table. Falling back to default admin.", err.message);
-    if (!auth.isAdmin) return forbidden();
-    // Graceful fallback to avoid admin panel lockout prior to SQL schema run
-    return NextResponse.json([
-      { id: "default-1", email: "admin@moldrafilms.com.br", name: "Administrador", role: "admin", avatarUrl: "", createdAt: new Date().toISOString() },
-      { id: "default-2", email: "mikelly@moldrafilms.com.br", name: "Mikelly Maduro", role: "admin", avatarUrl: "", createdAt: new Date().toISOString() },
-      { id: "default-3", email: "natalia@moldrafilms.com.br", name: "Natália Camurça", role: "admin", avatarUrl: "", createdAt: new Date().toISOString() }
-    ]);
+    console.error("Failed to read from Supabase 'profiles' table:", err.message);
+    return NextResponse.json({ error: "Não foi possível ler as contas." }, { status: 500 });
   }
 }
 
@@ -93,34 +60,18 @@ export async function POST(request: Request) {
       // Replacing the whole account list is an admin-only operation.
       if (!auth.isAdmin) return forbidden();
       // Full list replacement (from Settings tab)
-      // 1. Delete all current rows
-      await supabase.from("profiles").delete().neq("id", "placeholder_matching_none");
-      
-      // 2. Try inserting new profiles with avatar_url
-      const insertRowsWithAvatar = body.map((acc: any) => ({
+      const toRow = (acc: any) => ({
         id: acc.id,
         email: acc.email,
         name: acc.avatarUrl ? JSON.stringify({ name: acc.name || acc.email.split("@")[0], avatarUrl: acc.avatarUrl }) : (acc.name || acc.email.split("@")[0]),
         role: acc.role,
-        avatar_url: acc.avatarUrl || null,
-        created_at: acc.createdAt || new Date().toISOString()
-      }));
-
-      const { error: insertError } = await supabase.from("profiles").insert(insertRowsWithAvatar);
-      
-      if (insertError) {
-        console.warn("Retrying profiles insert without avatar_url column:", insertError.message);
-        // Fallback without avatar_url column (avatarUrl is safely preserved in name JSON)
-        const fallbackRows = body.map((acc: any) => ({
-          id: acc.id,
-          email: acc.email,
-          name: acc.avatarUrl ? JSON.stringify({ name: acc.name || acc.email.split("@")[0], avatarUrl: acc.avatarUrl }) : (acc.name || acc.email.split("@")[0]),
-          role: acc.role,
-          created_at: acc.createdAt || new Date().toISOString()
-        }));
-        const { error: fallbackError } = await supabase.from("profiles").insert(fallbackRows);
-        if (fallbackError) throw fallbackError;
+        created_at: acc.createdAt || new Date().toISOString(),
+      });
+      // Never save a list that would leave the panel without an administrator.
+      if (!body.some((acc: any) => acc?.role === "admin")) {
+        return NextResponse.json({ error: "A lista precisa ter pelo menos um administrador." }, { status: 400 });
       }
+      await replaceRows("profiles", body.map(toRow), "email");
     } else if (body && typeof body === "object") {
       // Single row insertion (from Sign-Up or Google login).
       // Non-admins can only register THEMSELVES as a plain client, and can

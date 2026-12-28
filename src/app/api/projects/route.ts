@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabaseServer";
+import { replaceRows } from "@/lib/replaceRows";
 import { getAuth, unauthorized, type AuthContext } from "@/lib/apiAuth";
 
 // A project belongs to a client user if its clientName matches the user's e-mail,
@@ -108,13 +109,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
     }
 
-    // 1. Delete all current rows
-    const { error: deleteError } = await supabase
-      .from("projects")
-      .delete()
-      .neq("id", -1);
-    
-    if (deleteError) throw deleteError;
 
     // 2. Insert new projects
     if (body.length > 0) {
@@ -137,11 +131,7 @@ export async function POST(request: Request) {
         version: proj.version || "v1",
       }));
 
-      const { error: insertError } = await supabase
-        .from("projects")
-        .insert(insertRows);
-
-      if (insertError) throw insertError;
+      await replaceRows("projects", insertRows);
     }
 
     return NextResponse.json({ success: true });

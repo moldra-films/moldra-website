@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth, unauthorized } from "@/lib/apiAuth";
 import { guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
+import { replaceRows } from "@/lib/replaceRows";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -74,13 +75,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
     }
 
-    // 1. Delete all current rows
-    const { error: deleteError } = await supabase
-      .from("clients")
-      .delete()
-      .neq("id", -1);
-    
-    if (deleteError) throw deleteError;
 
     // 2. Insert new clients
     if (body.length > 0) {
@@ -99,11 +93,9 @@ export async function POST(request: Request) {
         logo_url: client.logoUrl || null,
       }));
 
-      const { error: insertError } = await supabase
-        .from("clients")
-        .insert(insertRowsWithLogo);
-
-      if (insertError) {
+      try {
+        await replaceRows("clients", insertRowsWithLogo);
+      } catch (insertError) {
         // Fallback without logo_url column if schema doesn't have it yet
         console.warn("Retrying client insert without logo_url column:", insertError);
         const fallbackRows = body.map((client: any) => ({
@@ -119,10 +111,7 @@ export async function POST(request: Request) {
           responsible: client.responsible,
           notes: client.logoUrl ? JSON.stringify({ notes: client.notes || "", logoUrl: client.logoUrl }) : (client.notes || ""),
         }));
-        const { error: fallbackError } = await supabase
-          .from("clients")
-          .insert(fallbackRows);
-        if (fallbackError) throw fallbackError;
+        await replaceRows("clients", fallbackRows);
       }
     }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth, guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
+import { replaceRows } from "@/lib/replaceRows";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -102,13 +103,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Refusing to save preview URLs as originals" }, { status: 400 });
     }
 
-    // 1. Delete all current rows
-    const { error: deleteError } = await supabase
-      .from("event_medias")
-      .delete()
-      .neq("id", -1);
-    
-    if (deleteError) throw deleteError;
 
     // 2. Insert new events
     if (body.length > 0) {
@@ -155,19 +149,13 @@ export async function POST(request: Request) {
         };
       });
 
-      const { error: insertError } = await supabase
-        .from("event_medias")
-        .insert(insertRows);
-
-      if (insertError) {
+      try {
+        await replaceRows("event_medias", insertRows);
+      } catch (insertError: any) {
         // Fallback without cover_url and cover_position columns if table does not have them
         console.warn("Retrying insert without cover columns:", insertError.message);
         const fallbackRows = insertRows.map(({ cover_url, cover_position, ...rest }: any) => rest);
-        const { error: fallbackError } = await supabase
-          .from("event_medias")
-          .insert(fallbackRows);
-
-        if (fallbackError) throw fallbackError;
+        await replaceRows("event_medias", fallbackRows);
       }
     }
 

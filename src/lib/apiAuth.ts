@@ -18,14 +18,6 @@ const authClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 });
 
-// Same list the login pages already treat as default administrators.
-const DEFAULT_ADMIN_EMAILS = [
-  "admin@moldrafilms.com.br",
-  "mikelly@moldrafilms.com.br",
-  "natalia@moldrafilms.com.br",
-  "mikaelmaduro@gmail.com",
-];
-
 export interface AuthContext {
   id: string;
   email: string;
@@ -59,18 +51,15 @@ export async function getAuth(request: Request): Promise<AuthContext | null> {
     const verified = !!user.email_confirmed_at;
     let isAdmin = false;
 
+    // The role comes only from the profiles table: an e-mail address by itself grants nothing.
     if (verified) {
-      if (DEFAULT_ADMIN_EMAILS.includes(email)) {
-        isAdmin = true;
-      } else {
-        const { data: rows, error: profileError } = await serverDb
-          .from("profiles")
-          .select("role")
-          .ilike("email", escapeLike(email))
-          .limit(5);
-        if (!profileError && Array.isArray(rows)) {
-          isAdmin = rows.some((r: any) => r?.role === "admin");
-        }
+      const { data: rows, error: profileError } = await serverDb
+        .from("profiles")
+        .select("role")
+        .ilike("email", escapeLike(email))
+        .limit(5);
+      if (!profileError && Array.isArray(rows)) {
+        isAdmin = rows.some((r: any) => r?.role === "admin");
       }
     }
 

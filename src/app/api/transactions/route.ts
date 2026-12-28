@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabaseServer";
+import { replaceRows } from "@/lib/replaceRows";
 import { FinanceDb } from "@/lib/db/financeDb";
 import { guardAdmin } from "@/lib/apiAuth";
 
@@ -98,13 +99,6 @@ export async function POST(request: Request) {
       }
 
       // Overwrite database (Admin sync)
-      // 1. Delete all current rows
-      const { error: deleteError } = await supabase
-        .from("transactions")
-        .delete()
-        .neq("id", -1);
-      
-      if (deleteError) throw deleteError;
 
       // 2. Insert new transactions
       if (payload.length > 0) {
@@ -130,11 +124,7 @@ export async function POST(request: Request) {
           };
         });
 
-        const { error: insertError } = await supabase
-          .from("transactions")
-          .insert(insertRows);
-
-        if (insertError) throw insertError;
+        await replaceRows("transactions", insertRows);
       }
       return NextResponse.json({ success: true });
     } else {

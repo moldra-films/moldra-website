@@ -223,6 +223,9 @@ interface AdminContextProps {
   confirmModal: (options: ConfirmModalOptions) => void;
 }
 
+/** Highest id + 1. Counting items would repeat an id after something is deleted. */
+const nextId = (items: { id: number }[]) => items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+
 const AdminContext = createContext<AdminContextProps | undefined>(undefined);
 
 export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -494,7 +497,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Lead actions
   const addLead = (lead: Omit<Lead, "id">) => {
-    setLeads((prev) => [...prev, { ...lead, id: prev.length + 1 }]);
+    setLeads((prev) => [...prev, { ...lead, id: nextId(prev) }]);
     addNotification("Novo Lead cadastrado", `Lead da empresa ${lead.company} foi cadastrado via funil.`, "task");
   };
 
@@ -520,7 +523,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     // Add to client list
     const newClient: Client = {
-      id: clients.length + 1,
+      id: nextId(clients),
       name: lead.name,
       company: lead.company,
       cnpj: "00.000.000/0001-00", // Placeholder
@@ -535,7 +538,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     // Create a project automatically
     const newProject: Project = {
-      id: projects.length + 1,
+      id: nextId(projects),
       name: `Projeto ${lead.projectType} - ${lead.company}`,
       clientName: lead.company,
       serviceType: lead.projectType,
@@ -555,7 +558,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     // Add budget value to transactions as pending
     const newTransaction: Transaction = {
-      id: transactions.length + 1,
+      id: nextId(transactions),
       type: "Receita",
       category: "Projetos",
       value: lead.value * 0.5, // 50% entry fee
@@ -573,7 +576,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const addClient = (client: Omit<Client, "id" | "projectsCount" | "totalValue">) => {
-    setClients((prev) => [...prev, { ...client, id: prev.length + 1, projectsCount: 0, totalValue: 0 }]);
+    setClients((prev) => [...prev, { ...client, id: nextId(prev), projectsCount: 0, totalValue: 0 }]);
   };
 
   const updateClient = (id: number, updatedFields: Partial<Client>) => {
@@ -588,7 +591,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Project actions
   const addProject = (project: Omit<Project, "id" | "comments" | "version">) => {
-    setProjects((prev) => [...prev, { ...project, id: prev.length + 1, comments: [], version: "v1" }]);
+    setProjects((prev) => [...prev, { ...project, id: nextId(prev), comments: [], version: "v1" }]);
   };
 
   const updateProject = (id: number, updatedFields: Partial<Project>) => {
@@ -648,7 +651,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Task actions
   const addTask = (task: Omit<Task, "id">) => {
-    setTasks((prev) => [...prev, { ...task, id: prev.length + 1 }]);
+    setTasks((prev) => [...prev, { ...task, id: nextId(prev) }]);
   };
 
   const updateTaskStatus = (id: number, status: Task["status"]) => {
@@ -703,7 +706,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     
     // Fallback locally
-    setTransactions((prev) => [...prev, { ...transaction, id: prev.length + 1 }]);
+    setTransactions((prev) => [...prev, { ...transaction, id: nextId(prev) }]);
   };
 
   const markTransactionPaid = async (id: number) => {
@@ -784,7 +787,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const addNotification = (title: string, description: string, type: Notification["type"]) => {
     setNotifications((prev) => [
       {
-        id: prev.length + 1,
+        id: nextId(prev),
         title,
         description,
         time: "Agora mesmo",
@@ -810,7 +813,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const addEventMedia = (event: Omit<EventMedia, "id" | "photos">) => {
     setEventMedias((prev) => [
       ...prev,
-      { ...event, id: prev.length + 1, photos: [] }
+      { ...event, id: Date.now(), photos: [] }
     ]);
     addNotification("Nova Galeria de Evento", `Mídia de evento '${event.name}' cadastrada.`, "delivery");
   };

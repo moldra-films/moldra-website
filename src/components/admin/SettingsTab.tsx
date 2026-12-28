@@ -187,6 +187,24 @@ export default function SettingsTab() {
     if (restoreFileInputRef.current) restoreFileInputRef.current.value = "";
   };
 
+  // A plain link cannot send the login token, so download through fetch.
+  const handleDownloadFromCloud = async (url: string, fileName: string) => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blobUrl = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch (err: any) {
+      setBackupMsg(`Erro ao baixar backup: ${err.message}`);
+    }
+  };
+
   const handleRestoreFromCloud = async (url: string, fileName: string) => {
     confirmModal({
       title: "Restaurar Ponto da Nuvem",
@@ -197,6 +215,7 @@ export default function SettingsTab() {
         setBackupLoading(true);
         try {
           const resJson = await fetch(url);
+          if (!resJson.ok) throw new Error(`HTTP ${resJson.status}`);
           const data = await resJson.json();
 
           const restoreRes = await fetch("/api/backup/restore", {
@@ -1252,14 +1271,13 @@ export default function SettingsTab() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <a
-                      href={b.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadFromCloud(b.url, b.fileName)}
                       className="px-2.5 py-1.5 bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white rounded-lg text-[10px] font-bold uppercase transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       <Download className="w-3 h-3" /> Baixar
-                    </a>
+                    </button>
                     <button
                       onClick={() => handleRestoreFromCloud(b.url, b.fileName)}
                       disabled={backupLoading}

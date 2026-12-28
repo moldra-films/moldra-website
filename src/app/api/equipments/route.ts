@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
+import { replaceRows } from "@/lib/replaceRows";
 import { FinanceDb } from "@/lib/db/financeDb";
 
 export const dynamic = "force-dynamic";
@@ -86,13 +87,6 @@ export async function POST(request: Request) {
       console.warn("Could not sync equipment photos to R2/FinanceDb:", photoErr);
     }
 
-    // 2. Delete all current rows in Supabase
-    const { error: deleteError } = await supabase
-      .from("equipments")
-      .delete()
-      .neq("id", -1);
-    
-    if (deleteError) throw deleteError;
 
     // 3. Insert new equipments in Supabase (excluding photos field)
     if (body.length > 0) {
@@ -106,11 +100,7 @@ export async function POST(request: Request) {
         responsible: eq.responsible,
       }));
 
-      const { error: insertError } = await supabase
-        .from("equipments")
-        .insert(insertRows);
-
-      if (insertError) throw insertError;
+      await replaceRows("equipments", insertRows);
     }
 
     return NextResponse.json({ success: true });

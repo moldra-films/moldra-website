@@ -1,5 +1,8 @@
 import os
 import tempfile
+import time
+import urllib.request
+from urllib.parse import urlparse
 import json
 import shutil
 
@@ -12,7 +15,9 @@ for path in ["../.env.local", "../.env", ".env.local", ".env"]:
         print(f"✓ Loaded environment variables from {full_path}")
         break
 
-from fastapi import FastAPI, BackgroundTasks, HTTPException
+from fastapi import FastAPI, BackgroundTasks, HTTPException, Request
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
@@ -40,6 +45,47 @@ def get_culling_ai():
         return None
 
 app = FastAPI(title="Moldra Engine Cloud API", version="2.0.0")
+
+SITE_URL = os.environ.get("MOLDRA_SITE_URL", "https://moldrafilms.com.br").rstrip("/")
+_verified_tokens = {}  # token -> expiry, so the site is not asked on every request
+
+def is_admin_token(authorization: str) -> bool:
+    """Asks the website whether this login token belongs to an administrator."""
+    if not authorization.lower().startswith("bearer "):
+        return False
+    if _verified_tokens.get(authorization, 0) > time.time():
+        return True
+    try:
+        request = urllib.request.Request(f"{SITE_URL}/api/auth/admin", headers={"Authorization": authorization})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            if response.status != 200:
+                return False
+    except Exception:
+        return False  # fail closed
+    _verified_tokens[authorization] = time.time() + 60
+    return True
+
+# Every request needs an admin login. Registered before CORS so that CORS stays
+# outermost: preflights pass and the browser can read the 401.
+@app.middleware("http")
+async def require_admin(request: Request, call_next):
+    if request.method != "OPTIONS":
+        allowed = await run_in_threadpool(is_admin_token, request.headers.get("authorization", ""))
+        if not allowed:
+            return JSONResponse({"detail": "Login de administrador necessário."}, status_code=401)
+    return await call_next(request)
+
+def check_project_name(name: str):
+    if not name.strip() or "/" in name or "\\" in name or name in (".", ".."):
+        raise HTTPException(status_code=400, detail="Nome de projeto inválido.")
+
+def check_file_urls(urls: List[str]):
+    """Only download from our own storage, never from arbitrary addresses."""
+    allowed_host = urlparse(r2_public_url or "").hostname
+    for url in urls:
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or not allowed_host or parsed.hostname != allowed_host:
+            raise HTTPException(status_code=400, detail="Endereço de arquivo não permitido.")
 
 # Enable CORS
 app.add_middleware(
@@ -310,6 +356,8 @@ def bg_culling_task(project_name: str, file_urls: List[str]):
 @app.post("/api/cull")
 def trigger_cull(req: CullRequest, bg_tasks: BackgroundTasks):
     """Triggers background task to download R2 files, process culling, and save sidecars."""
+    check_project_name(req.project_name)
+    check_file_urls(req.file_urls)
     ai = get_culling_ai()
     if ai is None:
         raise HTTPException(
@@ -397,6 +445,7 @@ class AdjustmentRequest(BaseModel):
 @app.get("/api/project/{project_name}/settings")
 def get_project_settings(project_name: str):
     """Retrieves settings and adjustments for a project directly from Cloudflare R2."""
+    check_project_name(project_name)
     settings_key = f"projects/{project_name}/settings.json"
     if not r2_client or not r2_bucket_name:
         return {"adjustments": {}, "culling_results": [], "has_exported": False}
@@ -428,6 +477,7 @@ def get_project_settings(project_name: str):
 @app.post("/api/adjust")
 def save_adjustment(req: AdjustmentRequest):
     """Saves or updates custom adjustments for a specific photo inside R2 settings JSON."""
+    check_project_name(req.project_name)
     settings_key = f"projects/{req.project_name}/settings.json"
     project_settings = {"adjustments": {}, "culling_results": []}
     
@@ -459,6 +509,7 @@ def save_adjustment(req: AdjustmentRequest):
 @app.delete("/api/project/{project_name}")
 def delete_project(project_name: str):
     """Deletes all R2 objects (Originals, Proxies, Settings) associated with a project name."""
+    check_project_name(project_name)
     if not r2_client or not r2_bucket_name:
         raise HTTPException(status_code=500, detail="R2 client is not configured.")
         
@@ -492,6 +543,7 @@ def delete_project(project_name: str):
 @app.post("/api/export")
 def trigger_export(req: ExportRequest, bg_tasks: BackgroundTasks):
     """Triggers background multiprocessing render export."""
+    check_project_name(req.project_name)
     active_jobs["export"] = {"progress": 0, "status": "Pending", "total": 0, "current": 0, "project_name": req.project_name}
     bg_tasks.add_task(bg_export_task, req.project_name, req.watermark_text, req.scale_max_dim)
     return {"message": "Exportação iniciada em background.", "project": req.project_name}

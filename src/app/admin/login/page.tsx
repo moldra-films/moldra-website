@@ -27,7 +27,6 @@ export default function AdminLoginPage() {
       if (error) throw error;
 
       const userEmail = data.user?.email || "";
-      const userRole = data.user?.user_metadata?.role;
 
       // Fetch allowed accounts from our R2 database to verify active status
       const accountsRes = await fetch("/api/admin-accounts");
@@ -36,13 +35,8 @@ export default function AdminLoginPage() {
         ? parsed 
         : (parsed && typeof parsed === "object" && !parsed.error ? [parsed] : []);
       
-      const isDefaultAdmin = 
-        userEmail === "admin@moldrafilms.com.br" ||
-        userEmail === "mikelly@moldrafilms.com.br" ||
-        userEmail === "natalia@moldrafilms.com.br" ||
-        userEmail === "mikaelmaduro@gmail.com";
 
-      const isActive = activeAccounts.some((acc: any) => acc.email.toLowerCase() === userEmail.toLowerCase()) || isDefaultAdmin;
+      const isActive = activeAccounts.some((acc: any) => acc.email.toLowerCase() === userEmail.toLowerCase());
 
       if (!isActive) {
         await supabase.auth.signOut();
@@ -50,10 +44,7 @@ export default function AdminLoginPage() {
       }
 
       const dbAccount = activeAccounts.find((acc: any) => acc.email.toLowerCase() === userEmail.toLowerCase());
-      const role = dbAccount ? dbAccount.role : (isDefaultAdmin ? "admin" : (userRole || "client"));
-      const isStaff = role === "admin" || userEmail.includes("moldra") || userEmail.startsWith("admin");
-
-      if (!isStaff) {
+      if (dbAccount?.role !== "admin") {
         await supabase.auth.signOut();
         throw new Error("Acesso negado. Esta página de login é restrita à equipe administrativa.");
       }

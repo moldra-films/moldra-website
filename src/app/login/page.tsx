@@ -35,17 +35,12 @@ export default function LoginPage() {
           ? parsed 
           : (parsed && typeof parsed === "object" && !parsed.error ? [parsed] : []);
         
-        const isDefaultAdmin = 
-          userEmail === "admin@moldrafilms.com.br" ||
-          userEmail === "mikelly@moldrafilms.com.br" ||
-          userEmail === "natalia@moldrafilms.com.br" ||
-          userEmail === "mikaelmaduro@gmail.com";
 
         const isRegistered = activeAccounts.some((acc: any) => acc.email.toLowerCase() === userEmail.toLowerCase());
 
         // If authenticated via Google or newly signed up but not whitelisted yet,
         // automatically whitelist them as client
-        if (!isRegistered && !isDefaultAdmin) {
+        if (!isRegistered) {
           const newAccount = {
             id: `client-${Date.now()}`,
             name: session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "Cliente",
@@ -64,7 +59,7 @@ export default function LoginPage() {
         }
 
         const dbAccount = activeAccounts.find((acc: any) => acc.email.toLowerCase() === userEmail.toLowerCase());
-        const role = dbAccount ? dbAccount.role : (isDefaultAdmin ? "admin" : "client");
+        const role = dbAccount?.role || "client";
 
         // Save session cookies
         document.cookie = "moldra-session=active; path=/; max-age=86400";
@@ -91,7 +86,6 @@ export default function LoginPage() {
       if (error) throw error;
 
       const userEmail = data.user?.email || "";
-      const userRole = data.user?.user_metadata?.role;
 
       // Fetch whitelist
       const accountsRes = await fetch("/api/admin-accounts");
@@ -100,13 +94,8 @@ export default function LoginPage() {
         ? parsed 
         : (parsed && typeof parsed === "object" && !parsed.error ? [parsed] : []);
       
-      const isDefaultAdmin = 
-        userEmail === "admin@moldrafilms.com.br" ||
-        userEmail === "mikelly@moldrafilms.com.br" ||
-        userEmail === "natalia@moldrafilms.com.br" ||
-        userEmail === "mikaelmaduro@gmail.com";
 
-      const isActive = activeAccounts.some((acc: any) => acc.email.toLowerCase() === userEmail.toLowerCase()) || isDefaultAdmin;
+      const isActive = activeAccounts.some((acc: any) => acc.email.toLowerCase() === userEmail.toLowerCase());
 
       if (!isActive) {
         await supabase.auth.signOut();
@@ -114,7 +103,7 @@ export default function LoginPage() {
       }
 
       const dbAccount = activeAccounts.find((acc: any) => acc.email.toLowerCase() === userEmail.toLowerCase());
-      const role = dbAccount ? dbAccount.role : (isDefaultAdmin ? "admin" : (userRole || "client"));
+      const role = dbAccount?.role || "client";
 
       // Set cookie for Next.js Middleware check
       document.cookie = "moldra-session=active; path=/; max-age=86400";

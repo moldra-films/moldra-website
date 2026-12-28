@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/apiAuth";
 import { supabase } from "@/lib/supabaseServer";
+import { replaceRows } from "@/lib/replaceRows";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -51,13 +52,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, message: "Ignored empty payload for safety" });
     }
 
-    // 1. Delete all current rows
-    const { error: deleteError } = await supabase
-      .from("locations")
-      .delete()
-      .neq("id", -1);
-    
-    if (deleteError) throw deleteError;
 
     // 2. Insert new locations
     if (body.length > 0) {
@@ -70,11 +64,7 @@ export async function POST(request: Request) {
         contact: loc.contact,
       }));
 
-      const { error: insertError } = await supabase
-        .from("locations")
-        .insert(insertRows);
-
-      if (insertError) throw insertError;
+      await replaceRows("locations", insertRows);
     }
 
     return NextResponse.json({ success: true });

@@ -1,37 +1,35 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/apiAuth";
-import { r2, bucketName, publicUrl } from "@/lib/r2Client";
-import { ListObjectsV2Command, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getPrivate, listPrivate } from "@/lib/privateStore";
 
 export const dynamic = "force-dynamic";
 
+/** Lists the cloud backups, or returns one of them with ?key=. Admin only. */
 export async function GET(request: Request) {
   const denied = await guardAdmin(request);
   if (denied) return denied;
   try {
-    const listRes = await r2.send(
-      new ListObjectsV2Command({
-        Bucket: bucketName,
-        Prefix: "backups/",
-      })
-    );
-
-    const backups = (listRes.Contents || [])
-      .filter((item) => item.Key?.endsWith(".json"))
-      .sort((a, b) => (b.LastModified?.getTime() || 0) - (a.LastModified?.getTime() || 0))
-      .map((item) => {
-        const key = item.Key || "";
-        const fileName = key.replace("backups/", "");
-        return {
-          key,
-          fileName,
-          sizeBytes: item.Size || 0,
-          sizeKb: Math.round((item.Size || 0) / 1024),
-          lastModified: item.LastModified?.toISOString() || "",
-          formattedDate: item.LastModified?.toLocaleString("pt-BR") || "",
-          url: `${publicUrl}/${key}`,
-        };
+    const key = new URL(request.url).searchParams.get("key");
+    if (key) {
+      const content = /^backups\/[\w.-]+\.json$/.test(key) ? await getPrivate(key) : null;
+      if (!content) return NextResponse.json({ error: "Backup não encontrado." }, { status: 404 });
+      return new Response(content, {
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
       });
+    }
+
+    const backups = (await listPrivate("backups/"))
+      .filter((item) => item.key.endsWith(".json"))
+      .sort((a, b) => (b.lastModified?.getTime() || 0) - (a.lastModified?.getTime() || 0))
+      .map((item) => ({
+        key: item.key,
+        fileName: item.key.replace("backups/", ""),
+        sizeBytes: item.size,
+        sizeKb: Math.round(item.size / 1024),
+        lastModified: item.lastModified?.toISOString() || "",
+        formattedDate: item.lastModified?.toLocaleString("pt-BR") || "",
+        url: `/api/backup/list?key=${encodeURIComponent(item.key)}`,
+      }));
 
     return NextResponse.json({ backups });
   } catch (err: any) {

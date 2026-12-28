@@ -1,5 +1,5 @@
-import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
-import { r2, bucketName } from "./r2Client";
+import { bucketName } from "./r2Client";
+import { getPrivate, putPrivate } from "./privateStore";
 import fs from "fs";
 import path from "path";
 
@@ -18,39 +18,6 @@ export interface Coupon {
 const R2_COUPONS_KEY = "db/coupons.json";
 const LOCAL_COUPONS_PATH = path.join(process.cwd(), ".coupons-cache.json");
 
-const DEFAULT_COUPONS: Coupon[] = [
-  {
-    id: "coupon-vip100",
-    code: "VIP100",
-    description: "Cupom de Cortesia - 100% de Desconto",
-    discountType: "percentage",
-    discountValue: 100,
-    active: true,
-    usedCount: 0,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "coupon-moldra100",
-    code: "MOLDRA100",
-    description: "Cupom Especial Moldra - 100% de Desconto",
-    discountType: "percentage",
-    discountValue: 100,
-    active: true,
-    usedCount: 0,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "coupon-off50",
-    code: "OFF50",
-    description: "Desconto de 50%",
-    discountType: "percentage",
-    discountValue: 50,
-    active: true,
-    usedCount: 0,
-    createdAt: new Date().toISOString(),
-  },
-];
-
 let inMemoryCoupons: Coupon[] | null = null;
 
 export async function getCoupons(): Promise<Coupon[]> {
@@ -58,25 +25,15 @@ export async function getCoupons(): Promise<Coupon[]> {
     return inMemoryCoupons;
   }
 
-  // 1. Try pulling from Cloudflare R2
+  // 1. Try pulling from Cloudflare R2. A read failure throws: never replace the
+  // real coupon list because the storage was unreachable.
   if (bucketName) {
-    try {
-      const command = new GetObjectCommand({
-        Bucket: bucketName,
-        Key: R2_COUPONS_KEY,
-      });
-      const response = await r2.send(command);
-      const jsonStr = await response.Body?.transformToString();
-      if (jsonStr) {
-        const parsed = JSON.parse(jsonStr);
-        if (Array.isArray(parsed)) {
-          inMemoryCoupons = parsed;
-          return parsed;
-        }
-      }
-    } catch (err: any) {
-      if (err.name !== "NoSuchKey" && err.$metadata?.httpStatusCode !== 404) {
-        console.warn("Could not load coupons from R2:", err?.message || err);
+    const jsonStr = await getPrivate(R2_COUPONS_KEY);
+    if (jsonStr) {
+      const parsed = JSON.parse(jsonStr);
+      if (Array.isArray(parsed)) {
+        inMemoryCoupons = parsed;
+        return parsed;
       }
     }
   }
@@ -92,10 +49,8 @@ export async function getCoupons(): Promise<Coupon[]> {
     }
   } catch {}
 
-  // 3. Fallback to default seeded coupons
-  inMemoryCoupons = DEFAULT_COUPONS;
-  await saveCoupons(DEFAULT_COUPONS).catch(() => {});
-  return DEFAULT_COUPONS;
+  // No coupons exist until an admin creates one (never seed public codes).
+  return [];
 }
 
 export async function saveCoupons(coupons: Coupon[]): Promise<void> {
@@ -103,17 +58,7 @@ export async function saveCoupons(coupons: Coupon[]): Promise<void> {
 
   // 1. Save to R2
   if (bucketName) {
-    try {
-      const command = new PutObjectCommand({
-        Bucket: bucketName,
-        Key: R2_COUPONS_KEY,
-        Body: JSON.stringify(coupons, null, 2),
-        ContentType: "application/json",
-      });
-      await r2.send(command);
-    } catch (err) {
-      console.error("Could not save coupons to R2:", err);
-    }
+    await putPrivate(R2_COUPONS_KEY, JSON.stringify(coupons, null, 2));
   }
 
   // 2. Save to local fallback cache
