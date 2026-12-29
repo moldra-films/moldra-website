@@ -463,39 +463,15 @@ export default function SettingsTab() {
     setMsg("");
 
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            name: name || email.split("@")[0],
-            role: selectedRole,
-            avatar_url: avatarUrl || undefined,
-          },
-        },
-      });
-
-      if (error) throw error;
-
-      // Add new account to the accounts list
-      const newAccount: Account = {
-        id: data.user?.id || Date.now().toString(),
-        email,
-        name: name || email.split("@")[0],
-        role: selectedRole,
-        avatarUrl: avatarUrl || undefined,
-        createdAt: new Date().toISOString(),
-      };
-
-      const updatedAccounts = [...accounts, newAccount];
-      setAccounts(updatedAccounts);
-
-      // Save to Supabase/R2 database
-      await fetch("/api/admin-accounts", {
+      const res = await fetch("/api/admin-accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedAccounts),
+        body: JSON.stringify({ email, password, name, role: selectedRole, avatarUrl: avatarUrl || undefined }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Erro ${res.status}`);
+
+      setAccounts([...accounts, data.account]);
 
       window.dispatchEvent(new CustomEvent("moldra-user-updated"));
 

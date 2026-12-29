@@ -56,6 +56,13 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
+    if (body?.password !== undefined) {
+      // "Create access" from the panel. It has to happen here: signing up in the
+      // browser would swap the admin's session for the new user's.
+      if (!auth.isAdmin) return forbidden();
+      return createAccess(body);
+    }
+
     if (Array.isArray(body)) {
       // Replacing the whole account list is an admin-only operation.
       if (!auth.isAdmin) return forbidden();
@@ -122,6 +129,44 @@ const PROTECTED_EMAILS = ["admin@moldrafilms.com.br"];
 
 function escapeLike(value: string) {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+async function createAccess(body: any) {
+  if (!usingServiceRole) {
+    return NextResponse.json({ error: "O servidor não está configurado para criar logins (falta SUPABASE_SERVICE_ROLE_KEY)." }, { status: 501 });
+  }
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  const role = body.role === "admin" ? "admin" : "client";
+  const name = String(body.name || "").trim() || email.split("@")[0];
+  if (!email || password.length < 6) {
+    return NextResponse.json({ error: "Informe o e-mail e uma senha com pelo menos 6 caracteres." }, { status: 400 });
+  }
+
+  const { data: existing, error: readError } = await supabase.from("profiles").select("id").ilike("email", escapeLike(email)).limit(1);
+  if (readError) throw readError;
+  if (existing?.length) {
+    return NextResponse.json({ error: "Já existe um acesso com este e-mail." }, { status: 409 });
+  }
+
+  // A login may be left over without a panel profile: reuse it with the new password
+  const login = { password, email_confirm: true, user_metadata: { name, role, avatar_url: body.avatarUrl || undefined } };
+  const leftover = await findAuthUserIdByEmail(email);
+  const { data, error } = leftover
+    ? await supabase.auth.admin.updateUserById(leftover, login)
+    : await supabase.auth.admin.createUser({ email, ...login });
+  if (error) throw error;
+
+  const account = { id: data.user.id, email, name, role, avatarUrl: body.avatarUrl || undefined, createdAt: new Date().toISOString() };
+  const { error: profileError } = await supabase.from("profiles").insert({
+    id: account.id,
+    email,
+    name: account.avatarUrl ? JSON.stringify({ name, avatarUrl: account.avatarUrl }) : name,
+    role,
+    created_at: account.createdAt,
+  });
+  if (profileError) throw profileError;
+  return NextResponse.json({ success: true, account });
 }
 
 /** Finds a Supabase Auth (login) user by e-mail. */
