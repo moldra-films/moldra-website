@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { emailTeam } from "@/lib/teamEmail";
 import { supabase } from "@/lib/supabaseServer";
 import { approvalRows, fromRow, isExpired, Proposal } from "@/lib/proposals";
 
@@ -38,8 +39,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     const body = await request.json();
 
     if (body?.action === "decline") {
-      const { error } = await supabase.from("proposals").update({ status: "declined" }).eq("id", proposal.id).eq("status", "sent");
+      const { data: declined, error } = await supabase.from("proposals").update({ status: "declined" }).eq("id", proposal.id).eq("status", "sent").select("id");
       if (error) throw error;
+      if (declined?.length) await emailTeam("Proposta recusada", `A proposta "${proposal.title}" para ${proposal.clientName} foi recusada.`);
       return reply({ success: true });
     }
 
@@ -88,6 +90,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       if (extra.status === "rejected") console.error("Proposal approval follow-up failed:", extra.reason);
       else if (extra.value?.error) console.error("Proposal approval follow-up failed:", extra.value.error);
     }
+    await emailTeam("Proposta aprovada", `${name} aprovou a proposta "${proposal.title}" de ${proposal.clientName}.`);
     return reply({ success: true });
   } catch (error: any) {
     console.error("Proposal approval error:", error?.message || error);

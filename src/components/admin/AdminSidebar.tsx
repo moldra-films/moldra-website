@@ -17,7 +17,9 @@ import {
   X,
   FileText,
   ClipboardList,
-  TrendingUp
+  TrendingUp,
+  Download,
+  BarChart3
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -123,6 +125,7 @@ export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose 
       items: [
         { id: "event-media", label: "Galerias de fotos", icon: Camera },
         { id: "approval", label: "Aprovação", icon: Eye },
+        { id: "deliveries", label: "Entrega final", icon: Download },
       ],
     },
     {
@@ -130,6 +133,7 @@ export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose 
       items: [
         { id: "finance", label: "Financeiro", icon: DollarSign },
         { id: "profit", label: "Custo e lucro", icon: TrendingUp },
+        { id: "report", label: "Relatório do mês", icon: BarChart3 },
         { id: "inventory", label: "Equipamentos", icon: Package },
       ],
     },

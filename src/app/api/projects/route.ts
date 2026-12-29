@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabaseServer";
 import { clientActivity } from "@/lib/clientActivity";
 import { parseChanges, saveRows } from "@/lib/saveRows";
 import { getAuth, unauthorized } from "@/lib/apiAuth";
+import { emailTeam } from "@/lib/teamEmail";
 import { ownedProjectFilter } from "@/lib/ownedProjects";
 
 export const dynamic = "force-dynamic";
@@ -95,6 +96,7 @@ export async function POST(request: Request) {
           // The client's action is already saved; a failed notice must not undo it
           const { error: noticeError } = await supabase.from("notifications").insert(notices);
           if (noticeError) console.error("Error notifying the team:", noticeError);
+          await emailTeam(notices[0].title, notices.map((n) => n.description).join("\n"));
         }
       }
       return NextResponse.json({ success: true, updated });

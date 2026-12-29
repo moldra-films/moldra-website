@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabaseServer";
 import { getAuth, unauthorized, forbidden, type AuthContext } from "@/lib/apiAuth";
+import { emailTeam } from "@/lib/teamEmail";
 import { ownedProjectFilter } from "@/lib/ownedProjects";
 import { rounds, versionNumber, Version } from "@/lib/revisions";
 
@@ -124,6 +125,7 @@ export async function POST(request: Request) {
           type: "task",
         });
         if (notice.error) console.error("Error notifying the team:", notice.error.message);
+        await emailTeam(extra ? "Cliente pediu ajuste além do combinado" : "Cliente pediu ajustes", `${project.name} (v${current}).`);
       }
       return NextResponse.json({ success: true });
     }

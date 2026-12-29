@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { emailTeam } from "@/lib/teamEmail";
 import { supabase } from "@/lib/supabaseServer";
 import { fromRow, slotOf } from "@/lib/callSheets";
 
@@ -49,5 +50,6 @@ export async function POST(request: Request, { params }: Context) {
     { onConflict: "sheet_id,name" },
   );
   if (saveError) return fail(saveError);
+  if (answer === "no") await emailTeam("Alguém da equipe não vai", `${person.name} avisou que não vai em "${sheet.title}" (${sheet.shootDate.split("-").reverse().join("/")}).`);
   return NextResponse.json({ success: true });
 }

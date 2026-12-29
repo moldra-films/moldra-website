@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { agendaConflicts } from "@/lib/agenda";
+import { useCallSheets } from "./useCallSheets";
 import { useAdmin } from "@/context/AdminContext";
 import { ArrowDownLeft, ArrowUpRight, Camera, CheckSquare, ChevronRight, Film, Plus, TrendingUp, Users } from "lucide-react";
 import { motion } from "framer-motion";
@@ -24,6 +26,8 @@ const rise = (order: number) => ({
 export default function DashboardTab({ goTo }: { goTo: (tab: string) => void }) {
   const { projects, clients, transactions, leads, tasks, notifications } = useAdmin();
   const [now] = useState(() => new Date());
+  const sheets = useCallSheets();
+  const conflicts = agendaConflicts(projects, sheets, now.toLocaleDateString("en-CA"));
 
   const isRevenue = (t: any) => t.type === "Receita" || t.type === "Entrada" || t.rawType === "Entrada";
   const isExpense = (t: any) => t.type === "Despesa" || t.type === "Saída" || t.rawType === "Saída";
@@ -45,6 +49,7 @@ export default function DashboardTab({ goTo }: { goTo: (tab: string) => void }) 
   // Things with a date that is close or already gone
   const limit = new Date(now.getTime() + 7 * 864e5);
   const attention = [
+    ...conflicts.map((c) => ({ key: `c${c.date}${c.kind}${c.name}`, date: c.date, title: `${c.name}: ${c.jobs.join(" e ")}`, kind: "Conflito de agenda", tab: "call-sheets" })),
     ...tasks
       .filter((t) => t.status !== "Concluído" && t.dueDate && toDate(t.dueDate) <= limit)
       .map((t) => ({ key: `t${t.id}`, date: t.dueDate, title: t.title, kind: "Tarefa", tab: "tasks" })),

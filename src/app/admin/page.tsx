@@ -5,6 +5,8 @@ import ProposalsTab from "@/components/admin/ProposalsTab";
 import { requestAction } from "@/components/admin/quickAction";
 import CallSheetsTab from "@/components/admin/CallSheetsTab";
 import ProfitTab from "@/components/admin/ProfitTab";
+import DeliveriesTab from "@/components/admin/DeliveriesTab";
+import ReportTab from "@/components/admin/ReportTab";
 import CommandPalette from "@/components/admin/CommandPalette";
 import "./admin.css";
 import AdminSidebar from "@/components/admin/AdminSidebar";
@@ -51,6 +53,8 @@ export default function AdminPage() {
     proposals: ["Propostas e contratos", "Comercial"],
     "call-sheets": ["Ordem do dia", "Produção"],
     profit: ["Custo e lucro", "Gestão"],
+    report: ["Relatório do mês", "Gestão"],
+    deliveries: ["Entrega final", "Entregas"],
     "event-media": ["Galerias de fotos", "Entregas"],
     copilot: ["Modelos prontos", "Sistema"],
     settings: ["Configurações", "Sistema"],
@@ -71,6 +75,10 @@ export default function AdminPage() {
         return <FinanceTab />;
       case "inventory":
         return <InventoryTab />;
+      case "report":
+        return <ReportTab />;
+      case "deliveries":
+        return <DeliveriesTab />;
       case "profit":
         return <ProfitTab />;
       case "call-sheets":

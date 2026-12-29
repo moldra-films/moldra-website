@@ -88,13 +88,6 @@ export function editableRow(body: any) {
   };
 }
 
-/** Equipment of `sheet` that another call sheet of the same day also asks for. */
-export function doubleBooked(sheet: { id?: string; shootDate: string; equipment: string[] }, others: CallSheet[]) {
-  if (!sheet.shootDate) return [];
-  const taken = others.filter((o) => o.id !== sheet.id && o.shootDate === sheet.shootDate).flatMap((o) => o.equipment);
-  return sheet.equipment.filter((e) => taken.includes(e));
-}
-
 export const mapLink = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
 /** WhatsApp link for a Brazilian number typed in any format. */

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Copy, CopyPlus, ExternalLink, MessageCircle, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useAdmin } from "@/context/AdminContext";
-import { CallSheet, doubleBooked, replyOf } from "@/lib/callSheets";
+import { agendaConflicts } from "@/lib/agenda";
+import { CallSheet, replyOf } from "@/lib/callSheets";
 import { useQuickAction } from "./quickAction";
 
 type Draft = Omit<CallSheet, "id" | "token" | "replies"> & { id?: string };
@@ -123,7 +124,10 @@ export default function CallSheetsTab() {
     });
 
   const equipmentNames = Array.from(new Set([...equipments.map((e) => e.name), ...(draft?.equipment || [])]));
-  const conflicts = draft ? doubleBooked(draft, sheets || []) : [];
+  const conflicts = draft
+    ? agendaConflicts(projects, [...(sheets || []).filter((s) => s.id !== draft.id), draft]).filter((c) => c.date === draft.shootDate)
+    : [];
+  const allConflicts = agendaConflicts(projects, sheets || []);
 
   return (
     <div className="space-y-6 p-4 md:p-8">
@@ -165,8 +169,8 @@ export default function CallSheetsTab() {
                 })}
               </ul>
             )}
-            {doubleBooked(s, sheets).length > 0 && (
-              <span className="rounded-full border border-red-500/20 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-400">Equipamento repetido no dia</span>
+            {allConflicts.some((c) => c.date === s.shootDate && c.jobs.includes(s.title)) && (
+              <span className="rounded-full border border-red-500/20 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-400">Conflito de agenda neste dia</span>
             )}
             <div className="flex flex-wrap gap-1.5">
               <button onClick={() => send(s)} className={iconButton} title="Enviar no WhatsApp"><MessageCircle className="h-4 w-4" /></button>
@@ -264,10 +268,13 @@ export default function CallSheetsTab() {
                     </label>
                   ))}
                 </div>
-                {conflicts.length > 0 && (
-                  <p className="mt-2 text-[11px] text-red-400">Já está em outra ordem do dia nesta data: {conflicts.join(", ")}.</p>
-                )}
               </div>
+
+              {conflicts.length > 0 && (
+                <ul className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-[11px] text-red-400">
+                  {conflicts.map((c) => <li key={c.kind + c.name}>{c.name} está em: {c.jobs.join(" e ")}.</li>)}
+                </ul>
+              )}
 
               <label className="block">
                 <span className={label}>Observações (roupa, estacionamento, alimentação...)</span>
