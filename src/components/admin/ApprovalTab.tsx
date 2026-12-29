@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import RevisionPanel from "@/components/RevisionPanel";
 import { useAdmin, Project } from "@/context/AdminContext";
 import { Play, Send, CheckCircle2, MessageSquare, AlertCircle, FileText, Upload } from "lucide-react";
 
@@ -63,16 +64,20 @@ export default function ApprovalTab() {
       if (!uploadRes.ok) throw new Error("Failed direct upload");
       setVersionProgress(100);
 
-      const currentVersion = activeProj.version || "v1";
-      let nextVersion = "v2";
-      const match = currentVersion.match(/^v(\d+)$/);
-      if (match) {
-        nextVersion = `v${parseInt(match[1], 10) + 1}`;
-      }
+      const note = window.prompt("O que mudou nesta versão? (o cliente vê; pode deixar em branco)") || "";
+      const published = await fetch("/api/project-versions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish", projectId: activeProj.id, videoUrl: fileUrl, note }),
+      });
+      const data = await published.json().catch(() => ({}));
+      if (!published.ok) throw new Error(data.error || "Failed to register version");
+      const nextVersion: string = data.version;
 
       updateProject(activeProj.id, { 
         videoUrl: fileUrl, 
-        version: nextVersion 
+        version: nextVersion,
+        status: "Aprovação"
       });
 
       addNotification(
@@ -108,6 +113,7 @@ export default function ApprovalTab() {
       timestamp,
       text: newComment,
       author: "Mikelly Maduro (Equipe)",
+      version: activeProj.version,
     });
 
     setNewComment("");
@@ -126,7 +132,7 @@ export default function ApprovalTab() {
         <div>
           <h2 className="text-base font-bold uppercase tracking-wider text-white">Portal de Aprovação de Projetos</h2>
           <p className="text-xs text-gray-500 font-sans mt-1">
-            Simulador de portal do cliente. Assista aos cortes, faça comentários indexados por timestamp e aprove a versão final.
+            Envie cada versão, acompanhe os comentários e veja quantas rodadas de ajuste já foram usadas.
           </p>
         </div>
 
@@ -247,6 +253,8 @@ export default function ApprovalTab() {
                 </button>
               </div>
             </div>
+
+            <RevisionPanel key={`${activeProj.id}-${activeProj.version}`} project={activeProj} isAdmin />
           </div>
 
           {/* Right Column: Timecoded comments and entry form */}
@@ -264,6 +272,7 @@ export default function ApprovalTab() {
                     <div key={comm.id} className="pt-3 first:pt-0">
                       <div className="flex justify-between items-center mb-1">
                         <span className="font-bold text-[11px] text-white font-sans">{comm.author}</span>
+                        <span className="ml-auto mr-2 text-[9px] text-gray-500">{comm.version}</span>
                         <span className="px-2 py-0.5 bg-primary/15 text-primary rounded font-mono text-[9px] font-bold">
                           {comm.timestamp}
                         </span>

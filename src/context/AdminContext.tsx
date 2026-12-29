@@ -50,6 +50,7 @@ export interface Comment {
   timestamp: string;
   text: string;
   author: string;
+  version?: string;
 }
 
 export interface Project {

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import RevisionPanel from "@/components/RevisionPanel";
 import { AdminProvider, useAdmin } from "@/context/AdminContext";
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -142,6 +143,7 @@ function ClientPortalContent() {
       timestamp,
       text: newComment,
       author: "Cliente (Aprovador)",
+      version: activeProj.version,
     });
 
     setNewComment("");
@@ -333,6 +335,8 @@ function ClientPortalContent() {
                   </button>
                 </div>
               </div>
+
+              <RevisionPanel key={`${activeProj.id}-${activeProj.version}`} project={activeProj} />
             </div>
 
             {/* Right side: Timecoded Comments */}
