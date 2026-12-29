@@ -181,14 +181,26 @@ export default function InventoryTab() {
 
   return (
     <div className="p-8 space-y-8">
-      {/* Subtab Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
-        <div>
-          <h2 className="text-base font-bold uppercase tracking-wider text-white">Logística & Ativos</h2>
-          <p className="text-xs text-gray-500 font-sans mt-1">Controle de inventário técnico, empréstimos para diárias e catálogo de locações parceiras.</p>
-        </div>
-
-        <div className="flex items-center gap-3">
+      {/* Toolbar: what to see on the left, create on the right */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex bg-dark-card border border-white/5 p-1 rounded-xl">
+            <button
+              onClick={() => setActiveSubTab("equipamentos")}
+              className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer ${
+                activeSubTab === "equipamentos" ? "bg-primary text-black" : "text-gray-400 hover:text-white"
+              }`}
+            >
+              Equipamentos
+            </button>
+            <button
+              onClick={() => setActiveSubTab("locacoes")}
+              className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer ${
+                activeSubTab === "locacoes" ? "bg-primary text-black" : "text-gray-400 hover:text-white"
+              }`}
+            >
+              Locações
+            </button>
+          </div>
           {activeSubTab === "equipamentos" && (
             <button
               onClick={() => {
@@ -213,25 +225,6 @@ export default function InventoryTab() {
             </button>
           )}
 
-          <div className="flex bg-dark-card border border-white/5 p-1 rounded-xl">
-            <button
-              onClick={() => setActiveSubTab("equipamentos")}
-              className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer ${
-                activeSubTab === "equipamentos" ? "bg-primary text-black" : "text-gray-400 hover:text-white"
-              }`}
-            >
-              Equipamentos
-            </button>
-            <button
-              onClick={() => setActiveSubTab("locacoes")}
-              className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer ${
-                activeSubTab === "locacoes" ? "bg-primary text-black" : "text-gray-400 hover:text-white"
-              }`}
-            >
-              Locações
-            </button>
-          </div>
-        </div>
       </div>
 
       {/* Equipamentos view */}

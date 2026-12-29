@@ -14,14 +14,11 @@ import {
   ShieldCheck,
   LogOut,
   Camera,
-  X,
-  ChevronDown
+  X
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/lib/supabaseClient";
-import { useAdmin } from "@/context/AdminContext";
 
 interface AdminSidebarProps {
   activeTab: string;
@@ -30,30 +27,11 @@ interface AdminSidebarProps {
   onClose?: () => void;
 }
 
-const financeSubItems = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "transactions", label: "Movimentações" },
-  { id: "reconciliation", label: "Conciliação" },
-  { id: "receivables-payables", label: "Pagar & Receber" },
-  { id: "statements", label: "Relatórios & DRE" },
-  { id: "assets-goals", label: "Metas & Patrimônio" },
-  { id: "audit", label: "Auditoria" },
-];
-
 export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose }: AdminSidebarProps) {
   const router = useRouter();
   const [userEmail, setUserEmail] = useState<string>("");
   const [userName, setUserName] = useState<string>("");
   const [userAvatarUrl, setUserAvatarUrl] = useState<string>("");
-  const { activeFinanceSubTab, setActiveFinanceSubTab } = useAdmin();
-  const [isFinanceOpen, setIsFinanceOpen] = useState(activeTab === "finance");
-
-  useEffect(() => {
-    if (activeTab === "finance") {
-      setIsFinanceOpen(true);
-    }
-  }, [activeTab]);
-
   const loadUserProfile = async (email?: string) => {
     try {
       const activeEmail = email || userEmail;
@@ -120,17 +98,37 @@ export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose 
   const displayName = getDisplayName(userEmail);
   const initials = getInitials(displayName);
 
-  const menuItems = [
-    { id: "dashboard", label: "Visão Geral", icon: LayoutDashboard },
-    { id: "crm", label: "CRM & Funil", icon: Users },
-    { id: "projects", label: "Projetos & Pauta", icon: Film },
-    { id: "tasks", label: "Quadro de Tarefas", icon: CheckSquare },
-    { id: "finance", label: "Financeiro", icon: DollarSign },
-    { id: "inventory", label: "Equipamentos & Locações", icon: Package },
-    { id: "approval", label: "Portal de Aprovação", icon: Eye },
-    { id: "event-media", label: "Mídias de Eventos", icon: Camera },
-    { id: "copilot", label: "IA Copilot", icon: Cpu },
-    { id: "settings", label: "Configurações", icon: Settings },
+  const menuGroups = [
+    { title: "Início", items: [{ id: "dashboard", label: "Visão geral", icon: LayoutDashboard }] },
+    { title: "Comercial", items: [{ id: "crm", label: "Funil e clientes", icon: Users }] },
+    {
+      title: "Produção",
+      items: [
+        { id: "projects", label: "Projetos e pauta", icon: Film },
+        { id: "tasks", label: "Tarefas", icon: CheckSquare },
+      ],
+    },
+    {
+      title: "Entregas",
+      items: [
+        { id: "event-media", label: "Galerias de fotos", icon: Camera },
+        { id: "approval", label: "Aprovação", icon: Eye },
+      ],
+    },
+    {
+      title: "Gestão",
+      items: [
+        { id: "finance", label: "Financeiro", icon: DollarSign },
+        { id: "inventory", label: "Equipamentos", icon: Package },
+      ],
+    },
+    {
+      title: "Sistema",
+      items: [
+        { id: "copilot", label: "Modelos prontos", icon: Cpu },
+        { id: "settings", label: "Configurações", icon: Settings },
+      ],
+    },
   ];
 
   return (
@@ -142,24 +140,16 @@ export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose 
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden animate-fade-in"
         />
       )}
-      <aside className={`fixed lg:sticky top-0 left-0 z-50 w-64 bg-[#0B0B0B] border-r border-white/5 flex flex-col justify-between shrink-0 h-screen transition-transform duration-300 lg:translate-x-0 ${
+      <aside className={`fixed lg:sticky top-0 left-0 z-50 w-64 bg-[#0B0B0B] border-r border-white/5 flex flex-col shrink-0 h-dvh transition-transform duration-300 lg:translate-x-0 ${
         isOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
       }`}>
         {/* Upper Area: Logo & Menu */}
-        <div className="flex flex-col">
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Brand Logo header */}
-          <div className="px-6 py-6 border-b border-white/5 flex items-center justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <Image
-                src="/logo.png"
-                alt="Moldra Films Logo"
-                width={140}
-                height={35}
-                className="h-8 w-auto object-contain self-start"
-              />
-              <span className="block text-[9px] uppercase tracking-widest text-gray-500 font-sans pl-1">
-                ERP + CRM Panel
-              </span>
+          <div className="h-16 px-5 border-b border-white/5 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-1.5">
+              <Image src="/logo.png" alt="" width={96} height={96} className="brand-mark -ml-3 h-14 w-14 object-contain" />
+              <span className="font-display text-sm font-semibold text-white">Moldra Films</span>
             </div>
             {onClose && (
               <button
@@ -172,95 +162,35 @@ export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose 
             )}
           </div>
 
-        {/* Menu Navigation */}
-        <nav className="p-4 space-y-1.5 overflow-y-auto max-h-[calc(100vh-180px)] scrollbar-hide">
-          {menuItems.map((item) => {
-            const isActive = activeTab === item.id;
-            const isFinance = item.id === "finance";
-            return (
-              <div key={item.id} className="space-y-1">
-                <motion.button
-                  onClick={() => {
-                    if (isFinance) {
-                      setIsFinanceOpen(!isFinanceOpen);
-                      setActiveTab("finance");
-                    } else {
-                      setActiveTab(item.id);
-                      if (onClose) onClose();
-                    }
-                  }}
-                  whileHover={{ x: 2 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="relative w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-gray-400 hover:text-white group select-none"
-                >
-                  <div className="flex items-center gap-3">
-                    {isActive && !isFinance && (
-                      <motion.div
-                        layoutId="activeTabIndicator"
-                        className="absolute inset-0 bg-primary rounded-xl -z-10 shadow-md shadow-primary/20"
-                        transition={{ type: "spring", stiffness: 350, damping: 28 }}
-                      />
-                    )}
-                    {isActive && isFinance && (
-                      <div className="absolute inset-0 bg-white/5 rounded-xl -z-10 border border-white/5" />
-                    )}
-                    <item.icon className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? (isFinance ? "text-primary" : "text-black") : "text-gray-400 group-hover:text-white"
-                    }`} />
-                    <span className={`transition-colors ${
-                      isActive ? (isFinance ? "text-white font-bold" : "text-black font-semibold") : "text-gray-400 group-hover:text-white"
-                    }`}>
-                      {item.label}
-                    </span>
+        <nav aria-label="Menu do painel" className="flex-1 overflow-y-auto px-3 py-3">
+          {menuGroups.map((group) => (
+            <div key={group.title} className="mb-3">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-600">{group.title}</p>
+              {group.items.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <div key={item.id}>
+                    <button
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        onClose?.();
+                      }}
+                      aria-current={isActive ? "page" : undefined}
+                      className="admin-nav-item relative flex w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium"
+                    >
+                      <item.icon className="h-4 w-4 shrink-0" />
+                      <span className="flex-1 text-left">{item.label}</span>
+                    </button>
                   </div>
-
-                  {isFinance && (
-                    <ChevronDown className={`w-3.5 h-3.5 text-gray-500 transition-transform duration-200 ${isFinanceOpen ? "rotate-180 text-primary" : ""}`} />
-                  )}
-                </motion.button>
-
-                {isFinance && (
-                  <AnimatePresence initial={false}>
-                    {isFinanceOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="pl-8 pr-2 py-0.5 space-y-1 overflow-hidden"
-                      >
-                        {financeSubItems.map((sub) => {
-                          const isSubActive = activeFinanceSubTab === sub.id && activeTab === "finance";
-                          return (
-                            <button
-                              key={sub.id}
-                              onClick={() => {
-                                setActiveTab("finance");
-                                setActiveFinanceSubTab(sub.id);
-                                if (onClose) onClose();
-                              }}
-                              className={`w-full text-left px-3 py-2 rounded-lg text-[11px] uppercase tracking-wider font-semibold transition-colors cursor-pointer flex items-center gap-2 ${
-                                isSubActive 
-                                  ? "bg-primary/10 text-primary border-l-2 border-primary" 
-                                  : "text-gray-500 hover:text-white"
-                              }`}
-                            >
-                              {sub.label}
-                            </button>
-                          );
-                        })}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          ))}
         </nav>
       </div>
 
       {/* Footer Area: User Profile Indicator */}
-      <div className="p-4 border-t border-white/5 bg-[#121212]/30 flex items-center justify-between">
+      <div className="p-3 border-t border-white/5 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           {userAvatarUrl ? (
             <img

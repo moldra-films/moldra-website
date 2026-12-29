@@ -5,7 +5,6 @@ import {
   Settings, 
   Shield, 
   HardDrive, 
-  Link as LinkIcon, 
   ShieldCheck, 
   Database, 
   Sliders, 
@@ -39,6 +38,7 @@ export interface Account {
 export default function SettingsTab() {
   const { serviceTypes, addServiceType, deleteServiceType, confirmModal } = useAdmin();
   const [newService, setNewService] = useState("");
+  const [section, setSection] = useState("perfil");
 
   const handleAddService = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,13 +47,6 @@ export default function SettingsTab() {
     setNewService("");
   };
 
-  const [integrations, setIntegrations] = useState([
-    { name: "Google Calendar", active: true, desc: "Sincronização de diárias e filmagens" },
-    { name: "Google Drive & Dropbox", active: true, desc: "Biblioteca de roteiros e logos" },
-    { name: "WhatsApp Business API", active: false, desc: "Avisos automáticos de orçamentos e aprovações" },
-    { name: "Stripe & Asaas gateway", active: false, desc: "Faturamento e recebimento em cartão/boleto" },
-    { name: "Slack & Discord webhook", active: true, desc: "Log de atividades de produção interno" },
-  ]);
 
   // Auth User Creation states
   const [name, setName] = useState("");
@@ -279,12 +272,6 @@ export default function SettingsTab() {
       }
     }
   }, [currentUserEmail, accounts]);
-
-  const toggleIntegration = (index: number) => {
-    setIntegrations((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, active: !item.active } : item))
-    );
-  };
 
   // Helper to upload image to Cloudflare R2
   const uploadImageToR2 = async (file: File): Promise<string> => {
@@ -591,7 +578,26 @@ export default function SettingsTab() {
   ];
 
   return (
-    <div className="p-8 space-y-12">
+    <div className="flex flex-col gap-6 p-4 md:p-8 lg:flex-row lg:gap-10">
+      <nav aria-label="Seções das configurações" className="flex shrink-0 gap-1 overflow-x-auto lg:sticky lg:top-8 lg:w-52 lg:flex-col lg:self-start">
+        {[
+          ["perfil", "Meu perfil"],
+          ["equipe", "Equipe e acessos"],
+          ["categorias", "Categorias de serviço"],
+          ["backups", "Segurança e backups"],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setSection(id)}
+            className={`shrink-0 cursor-pointer rounded-lg px-3 py-2 text-left text-[13px] font-medium ${section === id ? "bg-primary/10 text-white" : "text-gray-500 hover:text-white"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="min-w-0 flex-1">
+      <div className="space-y-10" hidden={section !== "perfil"}>
       {/* 1. Logged-in User Profile Section (Meu Perfil) */}
       <div className="space-y-6">
         <div>
@@ -712,6 +718,143 @@ export default function SettingsTab() {
               )}
             </div>
           </form>
+        </div>
+      </div>
+      </div>
+      <div className="space-y-10" hidden={section !== "equipe"}>
+      {/* 3. Active Accounts List with Avatars & Quick Avatar Update */}
+      <div className="space-y-6">
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-white">Contas de Acesso Cadastradas</h3>
+          <p className="text-xs text-gray-500 font-sans mt-1">
+            Visualize todos os usuários e clientes com credenciais de login. Você pode adicionar ou alterar a foto de perfil de qualquer conta a qualquer momento.
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-dark-card border border-white/5 overflow-hidden">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-white/5 bg-white/[0.02] text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                <th className="p-4">Foto / Usuário</th>
+                <th className="p-4">Cargo / Nível</th>
+                <th className="p-4">Data Cadastro</th>
+                <th className="p-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5 text-gray-300 font-sans">
+              {accounts.map((acc) => {
+                const isCurrent = acc.email.toLowerCase() === currentUserEmail.toLowerCase();
+                return (
+                  <tr key={acc.id} className="hover:bg-white/[0.01] transition-colors">
+                    <td className="p-4 font-medium text-white">
+                      <div className="flex items-center gap-3">
+                        <div className="relative group shrink-0">
+                          {acc.avatarUrl ? (
+                            <img
+                              src={acc.avatarUrl}
+                              alt={acc.name || acc.email}
+                              className="w-10 h-10 rounded-xl object-cover border border-white/10"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-xs font-display">
+                              {getInitials(acc.name, acc.email)}
+                            </div>
+                          )}
+
+                          {/* Quick change button overlay */}
+                          <label
+                            className="absolute inset-0 bg-black/60 rounded-xl backdrop-blur-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            title="Alterar foto deste usuário"
+                          >
+                            {updatingAccountAvatarId === acc.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                            ) : (
+                              <Camera className="w-4 h-4 text-white" />
+                            )}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => handleAccountAvatarChange(acc.id, e)}
+                              disabled={updatingAccountAvatarId === acc.id}
+                            />
+                          </label>
+                        </div>
+
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-white text-xs">
+                              {acc.name || acc.email.split("@")[0]}
+                            </span>
+                            {isCurrent && (
+                              <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-[9px] font-bold uppercase">
+                                Você
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-gray-400 block font-light">
+                            {acc.email}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-4 uppercase tracking-wider text-[10px]">
+                      <span className={`px-2.5 py-1 rounded-md font-bold ${
+                        acc.role === "admin" 
+                          ? "bg-primary/10 text-primary border border-primary/20" 
+                          : "bg-gray-500/10 text-gray-400 border border-gray-500/10"
+                      }`}>
+                        {acc.role === "admin" ? "Admin / Equipe" : "Cliente"}
+                      </span>
+                    </td>
+                    <td className="p-4 text-gray-400 font-light font-mono">
+                      {new Date(acc.createdAt).toLocaleDateString("pt-BR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })}
+                    </td>
+                    <td className="p-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <label
+                          className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer transition-colors"
+                          title="Alterar foto de perfil"
+                        >
+                          <Camera className="w-4 h-4" />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleAccountAvatarChange(acc.id, e)}
+                            disabled={updatingAccountAvatarId === acc.id}
+                          />
+                        </label>
+                        <button
+                          disabled={acc.email === "admin@moldrafilms.com.br"}
+                          onClick={() => handleDeleteAccount(acc.id, acc.email)}
+                          className={`p-2 rounded-xl transition-all cursor-pointer ${
+                            acc.email === "admin@moldrafilms.com.br"
+                              ? "text-gray-600 cursor-not-allowed opacity-35"
+                              : "hover:bg-red-500/10 text-gray-400 hover:text-red-400"
+                          }`}
+                          title={acc.email === "admin@moldrafilms.com.br" ? "Acesso padrão" : "Remover acesso"}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {accounts.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="p-8 text-center text-gray-500 font-light">
+                    Nenhuma conta de acesso cadastrada.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -871,142 +1014,6 @@ export default function SettingsTab() {
         </form>
       </div>
 
-      {/* 3. Active Accounts List with Avatars & Quick Avatar Update */}
-      <div className="space-y-6">
-        <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-white">Contas de Acesso Cadastradas</h3>
-          <p className="text-xs text-gray-500 font-sans mt-1">
-            Visualize todos os usuários e clientes com credenciais de login. Você pode adicionar ou alterar a foto de perfil de qualquer conta a qualquer momento.
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-dark-card border border-white/5 overflow-hidden">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-white/5 bg-white/[0.02] text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                <th className="p-4">Foto / Usuário</th>
-                <th className="p-4">Cargo / Nível</th>
-                <th className="p-4">Data Cadastro</th>
-                <th className="p-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 text-gray-300 font-sans">
-              {accounts.map((acc) => {
-                const isCurrent = acc.email.toLowerCase() === currentUserEmail.toLowerCase();
-                return (
-                  <tr key={acc.id} className="hover:bg-white/[0.01] transition-colors">
-                    <td className="p-4 font-medium text-white">
-                      <div className="flex items-center gap-3">
-                        <div className="relative group shrink-0">
-                          {acc.avatarUrl ? (
-                            <img
-                              src={acc.avatarUrl}
-                              alt={acc.name || acc.email}
-                              className="w-10 h-10 rounded-xl object-cover border border-white/10"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-xs font-display">
-                              {getInitials(acc.name, acc.email)}
-                            </div>
-                          )}
-
-                          {/* Quick change button overlay */}
-                          <label
-                            className="absolute inset-0 bg-black/60 rounded-xl backdrop-blur-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                            title="Alterar foto deste usuário"
-                          >
-                            {updatingAccountAvatarId === acc.id ? (
-                              <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                            ) : (
-                              <Camera className="w-4 h-4 text-white" />
-                            )}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) => handleAccountAvatarChange(acc.id, e)}
-                              disabled={updatingAccountAvatarId === acc.id}
-                            />
-                          </label>
-                        </div>
-
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-white text-xs">
-                              {acc.name || acc.email.split("@")[0]}
-                            </span>
-                            {isCurrent && (
-                              <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-[9px] font-bold uppercase">
-                                Você
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[11px] text-gray-400 block font-light">
-                            {acc.email}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-4 uppercase tracking-wider text-[10px]">
-                      <span className={`px-2.5 py-1 rounded-md font-bold ${
-                        acc.role === "admin" 
-                          ? "bg-primary/10 text-primary border border-primary/20" 
-                          : "bg-gray-500/10 text-gray-400 border border-gray-500/10"
-                      }`}>
-                        {acc.role === "admin" ? "Admin / Equipe" : "Cliente"}
-                      </span>
-                    </td>
-                    <td className="p-4 text-gray-400 font-light font-mono">
-                      {new Date(acc.createdAt).toLocaleDateString("pt-BR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                      })}
-                    </td>
-                    <td className="p-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <label
-                          className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer transition-colors"
-                          title="Alterar foto de perfil"
-                        >
-                          <Camera className="w-4 h-4" />
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => handleAccountAvatarChange(acc.id, e)}
-                            disabled={updatingAccountAvatarId === acc.id}
-                          />
-                        </label>
-                        <button
-                          disabled={acc.email === "admin@moldrafilms.com.br"}
-                          onClick={() => handleDeleteAccount(acc.id, acc.email)}
-                          className={`p-2 rounded-xl transition-all cursor-pointer ${
-                            acc.email === "admin@moldrafilms.com.br"
-                              ? "text-gray-600 cursor-not-allowed opacity-35"
-                              : "hover:bg-red-500/10 text-gray-400 hover:text-red-400"
-                          }`}
-                          title={acc.email === "admin@moldrafilms.com.br" ? "Acesso padrão" : "Remover acesso"}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              {accounts.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="p-8 text-center text-gray-500 font-light">
-                    Nenhuma conta de acesso cadastrada.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
       {/* 4. Access Permission Roles */}
       <div className="space-y-6">
         <div>
@@ -1026,51 +1033,8 @@ export default function SettingsTab() {
           ))}
         </div>
       </div>
-
-      {/* 5. Integrations Toggle Row */}
-      <div className="space-y-6">
-        <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-white">Integrações de Ferramentas</h3>
-          <p className="text-xs text-gray-500 font-sans mt-1">Conecte o ERP da Moldra Films a serviços externos de armazenamento e notificações.</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {integrations.map((item, index) => (
-            <div
-              key={index}
-              className="p-5 rounded-2xl bg-dark-card border border-white/5 flex flex-col justify-between space-y-4 hover:border-white/10 transition-colors"
-            >
-              <div className="flex justify-between items-start">
-                <div className="flex gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
-                    <LinkIcon className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-white font-display">{item.name}</h4>
-                    <p className="text-[10px] text-gray-500 font-sans mt-1 leading-snug">{item.desc}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                <span className="text-[9px] uppercase font-bold text-gray-400">Status Conexão</span>
-                
-                <button
-                  onClick={() => toggleIntegration(index)}
-                  className={`px-3 py-1 rounded-lg text-[9px] uppercase font-extrabold tracking-wider transition-all cursor-pointer border ${
-                    item.active
-                      ? "bg-green-500/10 border-green-500/20 text-green-400"
-                      : "bg-white/5 border-white/5 text-gray-500 hover:text-white"
-                  }`}
-                >
-                  {item.active ? "Ativado" : "Desativado"}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
-
+      <div className="space-y-10" hidden={section !== "categorias"}>
       {/* 6. Dynamic Service Categories Manager */}
       <div className="space-y-6">
         <div>
@@ -1134,9 +1098,10 @@ export default function SettingsTab() {
           </form>
         </div>
       </div>
-
+      </div>
+      <div className="space-y-10" hidden={section !== "backups"}>
       {/* 7. Central de Seguranca e Backups */}
-      <div className="space-y-6 pt-6 border-t border-white/10">
+      <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -1291,6 +1256,8 @@ export default function SettingsTab() {
             )}
           </div>
         </div>
+      </div>
+      </div>
       </div>
     </div>
   );

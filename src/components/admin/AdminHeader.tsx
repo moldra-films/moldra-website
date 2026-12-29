@@ -1,16 +1,18 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Bell, Search, X, Check, MessageSquare, AlertCircle, Info, Sun, Moon, Menu } from "lucide-react";
+import { Bell, ExternalLink, Search, X, Check, MessageSquare, AlertCircle, Info, Sun, Moon, Menu } from "lucide-react";
 import { useAdmin } from "@/context/AdminContext";
 import { supabase } from "@/lib/supabaseClient";
 
 interface AdminHeaderProps {
   title: string;
+  section: string;
+  onSearch: () => void;
   onMenuClick?: () => void;
 }
 
-export default function AdminHeader({ title, onMenuClick }: AdminHeaderProps) {
+export default function AdminHeader({ title, section, onSearch, onMenuClick }: AdminHeaderProps) {
   const { notifications, markAllNotificationsRead } = useAdmin();
   const [showNotifications, setShowNotifications] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -116,7 +118,7 @@ export default function AdminHeader({ title, onMenuClick }: AdminHeaderProps) {
   };
 
   return (
-    <header className="h-20 border-b border-white/5 bg-[#0B0B0B] px-4 md:px-8 flex items-center justify-between z-30 sticky top-0">
+    <header className="h-16 shrink-0 border-b border-white/5 bg-[#0B0B0B] px-4 md:px-8 flex items-center justify-between z-30 sticky top-0">
       {/* Title & Hamburger button */}
       <div className="flex items-center gap-3 min-w-0">
         {onMenuClick && (
@@ -128,11 +130,28 @@ export default function AdminHeader({ title, onMenuClick }: AdminHeaderProps) {
             <Menu className="w-5 h-5" />
           </button>
         )}
-        <h1 className="text-sm md:text-xl font-bold font-display text-white tracking-wide truncate">{title}</h1>
+        <div className="min-w-0 leading-tight">
+          <p className="hidden text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-500 sm:block">{section}</p>
+          <h1 className="truncate font-display text-base font-semibold text-white md:text-lg">{title}</h1>
+        </div>
       </div>
 
       {/* Utilities */}
-      <div className="flex items-center gap-4 sm:gap-6">
+      <div className="flex items-center gap-3 sm:gap-4">
+        <button
+          onClick={onSearch}
+          aria-label="Busca rápida"
+          className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/5 bg-white/5 p-2.5 text-xs text-gray-400 hover:text-white md:w-56 md:px-3 md:py-2"
+        >
+          <Search className="h-4 w-4" />
+          <span className="hidden flex-1 text-left md:block">Buscar...</span>
+          <kbd className="hidden rounded border border-white/10 px-1.5 font-sans text-[10px] md:block">⌘K</kbd>
+        </button>
+
+        <a href="/" target="_blank" rel="noreferrer" className="hidden items-center gap-1.5 text-xs text-gray-400 hover:text-white md:flex">
+          Ver site <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
@@ -141,16 +160,6 @@ export default function AdminHeader({ title, onMenuClick }: AdminHeaderProps) {
         >
           {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
-
-        {/* Search Input */}
-        <div className="relative hidden lg:block">
-          <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 transform -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Pesquisar projetos, clientes..."
-            className="w-60 bg-white/5 border border-white/5 rounded-full pl-9 pr-4 py-2 text-xs text-white focus:outline-none focus:border-primary/40 focus:bg-white/10 transition-all font-sans font-light"
-          />
-        </div>
 
         {/* Notifications Trigger */}
         <div className="relative">
@@ -240,9 +249,6 @@ export default function AdminHeader({ title, onMenuClick }: AdminHeaderProps) {
           <div className="text-left hidden md:block">
             <span className="text-xs font-bold text-white block leading-tight truncate max-w-[110px]">
               {displayName}
-            </span>
-            <span className="text-[9px] text-primary block uppercase font-bold tracking-wider">
-              Online
             </span>
           </div>
         </div>

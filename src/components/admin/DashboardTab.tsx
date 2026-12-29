@@ -1,276 +1,230 @@
 "use client";
 
+import { useState } from "react";
 import { useAdmin } from "@/context/AdminContext";
-import { Film, Users, DollarSign, Calendar, Clock, ChevronRight, Activity } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Camera, CheckSquare, ChevronRight, Film, Plus, TrendingUp, Users } from "lucide-react";
 import { motion } from "framer-motion";
+import { requestAction, QuickAction } from "./quickAction";
 
-export default function DashboardTab() {
-  const { projects, clients, transactions, leads, notifications } = useAdmin();
+const card = "rounded-2xl border border-white/5 bg-dark-card p-5 md:p-6";
+const heading = "font-display text-sm font-semibold text-white";
 
-  // Dynamic calculations supporting all financial transaction models
-  const activeProjects = projects.filter((p) => p.status !== "Concluído");
-  const deliveredProjectsCount = projects.filter((p) => p.status === "Concluído").length;
+const money = (value: number) => "R$\u00a0" + value.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+// Noon avoids a date moving a day back because of the time zone
+const toDate = (value: string) => new Date(`${String(value).slice(0, 10)}T12:00:00`);
+const shortDate = (value: string) =>
+  value ? toDate(value).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "") : "Sem data";
+
+const rise = (order: number) => ({
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0 },
+  transition: { delay: order * 0.06, duration: 0.35 },
+});
+
+export default function DashboardTab({ goTo }: { goTo: (tab: string) => void }) {
+  const { projects, clients, transactions, leads, tasks, notifications } = useAdmin();
+  const [now] = useState(() => new Date());
 
   const isRevenue = (t: any) => t.type === "Receita" || t.type === "Entrada" || t.rawType === "Entrada";
   const isExpense = (t: any) => t.type === "Despesa" || t.type === "Saída" || t.rawType === "Saída";
-  const isPaid = (t: any) => t.status === "Pago" || t.status === "Recebido" || t.rawStatus === "Recebido" || t.rawStatus === "Pago";
-  const isPending = (t: any) => t.status === "Pendente" || t.status === "A receber" || t.status === "A pagar" || t.status === "Agendado";
+  const isPaid = (t: any) => [t.status, t.rawStatus].some((s) => s === "Pago" || s === "Recebido");
+  const isPending = (t: any) => ["Pendente", "A receber", "A pagar", "Agendado"].includes(t.status);
+  const total = (list: any[]) => list.reduce((sum, t) => sum + (Number(t.value) || 0), 0);
 
-  const totalRevenue = transactions
-    .filter((t) => isRevenue(t) && isPaid(t))
-    .reduce((sum, t) => sum + (Number(t.value) || 0), 0);
-
-  const accountsReceivable = transactions
-    .filter((t) => isRevenue(t) && isPending(t))
-    .reduce((sum, t) => sum + (Number(t.value) || 0), 0);
-
-  const accountsPayable = transactions
-    .filter((t) => isExpense(t) && isPending(t))
-    .reduce((sum, t) => sum + (Number(t.value) || 0), 0);
-
-  const activeClientsCount = clients.length;
-  const pendingLeadsCount = leads.length;
-
-  // Format currency helper
-  const formatCurrency = (val: number) => {
-    return "R$ " + val.toLocaleString("pt-BR", { minimumFractionDigits: 0 });
-  };
-
-  const metrics = [
-    { label: "Projetos Ativos", value: activeProjects.length, icon: Film, color: "text-blue-400" },
-    { label: "Clientes Ativos", value: activeClientsCount, icon: Users, color: "text-green-400" },
-    { label: "Leads em Negociação", value: pendingLeadsCount, icon: Clock, color: "text-yellow-400" },
-    { label: "Faturamento Acumulado", value: formatCurrency(totalRevenue), icon: DollarSign, color: "text-primary" },
-    { label: "A Receber", value: formatCurrency(accountsReceivable), icon: DollarSign, color: "text-purple-400" },
-    { label: "A Pagar", value: formatCurrency(accountsPayable), icon: DollarSign, color: "text-red-400" },
+  const toReceive = transactions.filter((t) => isRevenue(t) && isPending(t));
+  const toPay = transactions.filter((t) => isExpense(t) && isPending(t));
+  const figures = [
+    { label: "Faturamento recebido", value: total(transactions.filter((t) => isRevenue(t) && isPaid(t))), note: "Total já pago", icon: TrendingUp, color: "text-primary" },
+    { label: "A receber", value: total(toReceive), note: `${toReceive.length} cobrança(s) em aberto`, icon: ArrowDownLeft, color: "text-green-400" },
+    { label: "A pagar", value: total(toPay), note: `${toPay.length} conta(s) em aberto`, icon: ArrowUpRight, color: "text-red-400" },
   ];
 
+  const active = projects.filter((p) => p.status !== "Concluído");
+  const upcoming = [...active].sort((a, b) => String(a.dateShoot).localeCompare(String(b.dateShoot))).slice(0, 5);
+
+  // Things with a date that is close or already gone
+  const limit = new Date(now.getTime() + 7 * 864e5);
+  const attention = [
+    ...tasks
+      .filter((t) => t.status !== "Concluído" && t.dueDate && toDate(t.dueDate) <= limit)
+      .map((t) => ({ key: `t${t.id}`, date: t.dueDate, title: t.title, kind: "Tarefa", tab: "tasks" })),
+    ...[...toReceive, ...toPay]
+      .filter((t) => t.date && toDate(t.date) <= limit)
+      .map((t) => ({ key: `f${t.id}`, date: t.date, title: t.description, kind: isRevenue(t) ? "A receber" : "A pagar", tab: "finance" })),
+  ]
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .slice(0, 6);
+
+  const year = now.getFullYear();
+  const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"].map((label, index) => ({
+    label,
+    value: total(
+      transactions.filter((t) => isRevenue(t) && isPaid(t) && toDate(t.date).getFullYear() === year && toDate(t.date).getMonth() === index)
+    ),
+  }));
+  const bestMonth = Math.max(...months.map((m) => m.value), 1);
+
+  const openLeads = leads.filter((l) => l.stage !== "Fechado" && l.stage !== "Perdido");
+  const shortcuts = [
+    { label: "Projetos ativos", value: active.length, icon: Film, tab: "projects" },
+    { label: "Leads no funil", value: openLeads.length, icon: TrendingUp, tab: "crm" },
+    { label: "Clientes", value: clients.length, icon: Users, tab: "crm" },
+    { label: "Tarefas abertas", value: tasks.filter((t) => t.status !== "Concluído").length, icon: CheckSquare, tab: "tasks" },
+  ];
+
+  const create = (tab: string, action: QuickAction) => () => {
+    goTo(tab);
+    requestAction(action);
+  };
+  const actions = [
+    { label: "Novo lead", icon: Plus, run: create("crm", "new-lead") },
+    { label: "Novo projeto", icon: Plus, run: create("projects", "new-project") },
+    { label: "Nova tarefa", icon: Plus, run: create("tasks", "new-task") },
+    { label: "Galerias", icon: Camera, run: () => goTo("event-media") },
+  ];
+
+  const hour = now.getHours();
+
   return (
-    <div className="space-y-8 p-8">
-      {/* Metrics Row */}
-      <motion.div 
-        variants={{
-          hidden: { opacity: 0 },
-          show: {
-            opacity: 1,
-            transition: { staggerChildren: 0.03 }
-          }
-        }}
-        initial="hidden"
-        animate="show"
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6"
-      >
-        {metrics.map((metric, i) => (
-          <motion.div
-            key={i}
-            variants={{
-              hidden: { opacity: 0, y: 15 },
-              show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100, damping: 15 } }
-            }}
-            whileHover={{ y: -4, borderColor: "rgba(200, 169, 106, 0.25)", boxShadow: "0 10px 30px -15px rgba(200, 169, 106, 0.1)" }}
-            className="p-6 rounded-2xl bg-dark-card border border-white/5 flex flex-col justify-between transition-all duration-200 cursor-default"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs text-gray-500 font-sans font-light tracking-wide">{metric.label}</span>
-              <metric.icon className={`w-4 h-4 ${metric.color}`} />
-            </div>
-            <span className="text-xl font-bold font-display text-white">{metric.value}</span>
-          </motion.div>
+    <div className="space-y-5 p-4 md:p-8">
+      <motion.div {...rise(0)} className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h2 className="font-display text-2xl font-semibold text-white">{hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite"}</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            {now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {actions.map((action, i) => (
+            <motion.button
+              key={action.label}
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={action.run}
+              className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold ${
+                i === 0 ? "bg-primary text-black" : "border border-white/10 bg-white/5 text-white"
+              }`}
+            >
+              <action.icon className="h-3.5 w-3.5" />
+              {action.label}
+            </motion.button>
+          ))}
+        </div>
+      </motion.div>
+
+      <motion.div {...rise(1)} className="grid gap-4 md:grid-cols-3">
+        {figures.map((figure) => (
+          <button key={figure.label} onClick={() => goTo("finance")} className={`${card} cursor-pointer text-left hover:border-primary/30`}>
+            <span className="flex items-center justify-between text-xs font-medium text-gray-400">
+              {figure.label}
+              <figure.icon className={`h-4 w-4 ${figure.color}`} />
+            </span>
+            <span className="mt-3 block font-display text-3xl font-semibold tabular-nums text-white">{money(figure.value)}</span>
+            <span className="mt-1 block text-xs text-gray-500">{figure.note}</span>
+          </button>
         ))}
       </motion.div>
 
-      {/* Analytics Charts & System Feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* SVG Analytics Chart 1 */}
-        <div className="lg:col-span-8 p-6 rounded-2xl bg-dark-card border border-white/5 flex flex-col">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white">Receita Mensal</h3>
-            <span className="text-xs text-primary font-semibold">Tendência 2026</span>
+      <motion.div {...rise(2)} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {shortcuts.map((item) => (
+          <button key={item.label} onClick={() => goTo(item.tab)} className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-white/5 bg-dark-card p-4 text-left hover:border-primary/30">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10">
+              <item.icon className="h-4 w-4 text-primary" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-xl font-semibold tabular-nums text-white">{item.value}</span>
+              <span className="block text-xs leading-tight text-gray-500">{item.label}</span>
+            </span>
+            <ChevronRight className="hidden h-4 w-4 text-gray-600 transition-transform sm:block group-hover:translate-x-1" />
+          </button>
+        ))}
+      </motion.div>
+
+      <motion.div {...rise(3)} className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <section className={`${card} lg:col-span-7`}>
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className={heading}>Próximas gravações</h3>
+            <button onClick={() => goTo("projects")} className="cursor-pointer text-xs text-primary hover:underline">Ver projetos</button>
           </div>
-          {/* Custom SVG Bar Chart */}
-          <div className="relative h-64 w-full flex items-end justify-between px-2 pt-6">
-            {/* Chart Grid Lines */}
-            <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
-              <div className="w-full border-t border-white/5 h-[1px]" />
-              <div className="w-full border-t border-white/5 h-[1px]" />
-              <div className="w-full border-t border-white/5 h-[1px]" />
-              <div className="w-full border-t border-white/5 h-[1px]" />
-            </div>
+          {upcoming.length === 0 && <p className="py-8 text-center text-xs text-gray-500">Nenhuma gravação agendada.</p>}
+          <ul className="divide-y divide-white/5">
+            {upcoming.map((p) => (
+              <li key={p.id}>
+                <button onClick={() => goTo("projects")} className="flex w-full cursor-pointer items-center gap-4 py-3 text-left">
+                  <span className="w-14 shrink-0 text-xs font-semibold text-primary">{shortDate(p.dateShoot)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-white">{p.name}</span>
+                    <span className="block truncate text-xs text-gray-500">{p.clientName} · {p.location}</span>
+                  </span>
+                  <span className="shrink-0 rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-gray-400">{p.status}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-            {/* Bars */}
-            {(() => {
-              const monthLabels = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-              const currentMonthIdx = new Date().getMonth();
-              const displayCount = Math.max(currentMonthIdx + 1, 7);
-              const rawMonthlyValues = monthLabels.slice(0, displayCount).map((m, idx) => {
-                const val = transactions
-                  .filter((t) => {
-                    if (!isRevenue(t) || !isPaid(t)) return false;
-                    const d = new Date(t.date);
-                    return d.getMonth() === idx;
-                  })
-                  .reduce((sum, t) => sum + (Number(t.value) || 0), 0);
-                return { month: m, val };
-              });
+        <section className={`${card} lg:col-span-5`}>
+          <h3 className={`${heading} mb-4`}>Precisa da sua atenção</h3>
+          {attention.length === 0 && <p className="py-8 text-center text-xs text-gray-500">Nada vencendo nos próximos 7 dias.</p>}
+          <ul className="space-y-2">
+            {attention.map((item) => {
+              const late = toDate(item.date) < now;
+              return (
+                <li key={item.key}>
+                  <button onClick={() => goTo(item.tab)} className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-white/5 bg-black/40 px-3 py-2.5 text-left hover:border-primary/30">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${late ? "bg-red-400" : "bg-primary"}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] text-white">{item.title}</span>
+                      <span className="block text-xs text-gray-500">{item.kind}</span>
+                    </span>
+                    <span className={`shrink-0 text-xs ${late ? "text-red-400" : "text-gray-400"}`}>{late ? "Venceu " : ""}{shortDate(item.date)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </motion.div>
 
-              const maxVal = Math.max(...rawMonthlyValues.map(d => d.val), 1000);
-              return rawMonthlyValues.map((d, index) => {
-                const heightPct = d.val > 0 ? `${Math.max(Math.round((d.val / maxVal) * 100), 12)}%` : "6%";
-                return (
-                  <div key={index} className="flex flex-col items-center gap-2 group relative z-10 w-1/12">
-                    {/* Tooltip on hover */}
-                    <div className="absolute -top-10 opacity-0 group-hover:opacity-100 transition-opacity bg-black border border-white/10 px-2 py-1 rounded text-[10px] text-primary font-bold whitespace-nowrap z-20 shadow-lg">
-                      {formatCurrency(d.val)}
-                    </div>
-                    {/* Bar */}
-                    <motion.div
-                      initial={{ scaleY: 0 }}
-                      animate={{ scaleY: 1 }}
-                      transition={{ duration: 0.8, ease: "easeOut", delay: index * 0.05 }}
-                      style={{ height: heightPct }}
-                      className={`w-full ${d.val > 0 ? "bg-gradient-to-t from-primary/80 to-primary shadow-primary/10" : "bg-white/5"} rounded-t-md origin-bottom group-hover:brightness-110 shadow-lg transition-all duration-200`}
-                    />
-                    <span className="text-[10px] text-gray-500 font-sans mt-2">{d.month}</span>
-                  </div>
-                );
-              });
-            })()}
+      <motion.div {...rise(4)} className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <section className={`${card} lg:col-span-7`}>
+          <div className="mb-6 flex items-center justify-between">
+            <h3 className={heading}>Receita por mês</h3>
+            <span className="text-xs text-gray-500">{year}</span>
           </div>
-        </div>
-
-        {/* Categories Distribution */}
-        <div className="lg:col-span-4 p-6 rounded-2xl bg-dark-card border border-white/5 flex flex-col justify-between">
-          <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white mb-6">Categorias</h3>
-            <div className="space-y-4">
-              {[
-                { label: "Vídeo Institucional", val: 40, color: "bg-primary" },
-                { label: "Comercial", val: 30, color: "bg-blue-500" },
-                { label: "Redes Sociais", val: 15, color: "bg-yellow-500" },
-                { label: "Fotografia", val: 10, color: "bg-purple-500" },
-                { label: "Drone", val: 5, color: "bg-red-500" },
-              ].map((c, i) => (
-                <div key={i} className="space-y-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-gray-400 font-light font-sans">{c.label}</span>
-                    <span className="text-white font-bold">{c.val}%</span>
-                  </div>
-                  <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                    <motion.div 
-                      initial={{ width: 0 }}
-                      animate={{ width: `${c.val}%` }}
-                      transition={{ duration: 1, ease: "easeOut", delay: i * 0.1 }}
-                      className={`h-full ${c.color}`} 
-                    />
-                  </div>
+          <div className="flex h-52 items-stretch gap-2">
+            {months.map((month, i) => (
+              <div key={month.label} className="group flex flex-1 flex-col items-center gap-2" title={`${month.label}: ${money(month.value)}`}>
+                <div className="flex w-full flex-1 items-end justify-center border-b border-white/5">
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: month.value ? `${Math.max((month.value / bestMonth) * 100, 4)}%` : "2px" }}
+                    transition={{ duration: 0.6, delay: 0.25 + i * 0.03 }}
+                    className={`w-full max-w-9 rounded-t-md ${month.value ? "bg-primary/75 group-hover:bg-primary" : "bg-white/10"}`}
+                  />
                 </div>
-              ))}
-            </div>
-          </div>
-          <div className="text-[11px] text-gray-500 font-sans font-light mt-6 text-center">
-            Mapeado com base no faturamento de 2026.
-          </div>
-        </div>
-      </div>
-
-      {/* Agenda & Latest Activities */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Agenda Card */}
-        <div className="p-6 rounded-2xl bg-dark-card border border-white/5">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-primary" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-white">Próximas Gravações</h3>
-            </div>
-            <span className="text-xs text-gray-500 font-sans">Pauta semanal</span>
-          </div>
-
-          <div className="space-y-4">
-            {activeProjects.length > 0 ? (
-              activeProjects.map((p, i) => (
-                <motion.div
-                  key={p.id}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  whileHover={{ x: 4, borderColor: "rgba(255,255,255,0.1)", backgroundColor: "rgba(255,255,255,0.02)" }}
-                  className="p-4 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between transition-all duration-200 cursor-pointer"
-                >
-                  <div>
-                    <h4 className="text-xs font-bold text-white mb-1 font-display">{p.name}</h4>
-                    <p className="text-[11px] text-gray-400 font-sans font-light">
-                      {p.location} &bull; <span className="text-primary font-medium">{p.serviceType}</span>
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="text-xs font-bold text-white block">{p.dateShoot}</span>
-                    <span className="text-[10px] text-gray-500 font-sans uppercase font-medium">{p.status}</span>
-                  </div>
-                </motion.div>
-              ))
-            ) : (
-              <div className="p-8 text-center text-xs text-gray-500 font-sans">
-                Nenhum projeto agendado para gravação
+                <span className="text-[11px] text-gray-500">{month.label}</span>
               </div>
-            )}
+            ))}
           </div>
-        </div>
+        </section>
 
-        {/* Latest activity stream */}
-        <div className="p-6 rounded-2xl bg-dark-card border border-white/5">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-primary" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-white">Últimas Atividades</h3>
-            </div>
-            {notifications.length > 0 && (
-              <span className="text-[10px] text-gray-500 font-sans">{notifications.length} registros</span>
-            )}
-          </div>
-
-          <div className="space-y-4 max-h-[360px] overflow-y-auto pr-1">
-            {notifications.length > 0 ? (
-              [...notifications]
-                .reverse() // Show newest first
-                .slice(0, 10) // Limit to last 10 entries
-                .map((notif) => {
-                  let typeLabel = "Sistema";
-                  
-                  if (notif.type === "payment") {
-                    typeLabel = "Financeiro";
-                  } else if (notif.type === "task" || notif.type === "approval") {
-                    typeLabel = "Produção";
-                  } else if (notif.type === "maintenance") {
-                    typeLabel = "Técnico";
-                  } else if (notif.type === "delivery") {
-                    typeLabel = "Atendimento";
-                  }
-
-                  return (
-                    <motion.div 
-                      key={notif.id} 
-                      initial={{ opacity: 0, x: 10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className="flex gap-3 text-xs leading-relaxed py-2 border-b border-white/[0.02] last:border-b-0"
-                    >
-                      <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
-                      <div className="flex-1">
-                        <span className="font-bold text-white">{typeLabel}</span>{" "}
-                        <span className="text-gray-400 font-light">&bull; {notif.title} &bull;</span>{" "}
-                        <span className="text-gray-300 font-normal block mt-0.5">{notif.description}</span>
-                        <span className="block text-[10px] text-gray-500 font-sans mt-1">{notif.time}</span>
-                      </div>
-                    </motion.div>
-                  );
-                })
-            ) : (
-              <div className="p-12 text-center text-xs text-gray-500 font-sans font-light">
-                Nenhuma atividade recente registrada no sistema.
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+        <section className={`${card} lg:col-span-5`}>
+          <h3 className={`${heading} mb-4`}>Últimas atividades</h3>
+          {notifications.length === 0 && <p className="py-8 text-center text-xs text-gray-500">Nenhuma atividade registrada.</p>}
+          <ul className="max-h-60 space-y-3 overflow-y-auto">
+            {[...notifications].reverse().slice(0, 8).map((n) => (
+              <li key={n.id} className="flex gap-3">
+                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                <span className="min-w-0">
+                  <span className="block text-[13px] text-white">{n.title}</span>
+                  <span className="block text-xs text-gray-500">{n.description} · {n.time}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </motion.div>
     </div>
   );
 }

@@ -1,0 +1,74 @@
+/* Admin panel look. Scoped to .admin-ui so the public site is untouched.
+   The tabs share the same utility classes, so restyling them here keeps
+   every screen consistent. Light mode colours stay in globals.css. */
+
+/* Shape and legibility (both themes) */
+.admin-ui .rounded-2xl { border-radius: 14px; }
+.admin-ui .rounded-xl { border-radius: 10px; }
+.admin-ui .text-\[8px\] { font-size: 10px; line-height: 1.4; }
+.admin-ui .text-\[9px\] { font-size: 11px; line-height: 1.45; }
+.admin-ui .text-\[10px\] { font-size: 11.5px; line-height: 1.5; }
+.admin-ui table td, .admin-ui table th { padding-top: 0.8rem; padding-bottom: 0.8rem; }
+.admin-ui table td { font-variant-numeric: tabular-nums; }
+.admin-ui button, .admin-ui input, .admin-ui select, .admin-ui textarea { transition: border-color .15s, background-color .15s, box-shadow .15s, color .15s; }
+.admin-ui button:focus-visible, .admin-ui a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.admin-ui input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+.admin-ui select:focus,
+.admin-ui textarea:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(200, 169, 106, .16); outline: none; }
+
+/* Surfaces (dark) */
+html:not(.light) .admin-ui { background: #09090a; }
+html:not(.light) .admin-ui .bg-dark-card {
+  background: linear-gradient(180deg, #151517 0%, #121214 100%);
+  border-color: rgba(255, 255, 255, .075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+html:not(.light) .admin-ui .bg-black\/40 { background-color: rgba(0, 0, 0, .32); }
+html:not(.light) .admin-ui input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:not(.light) .admin-ui select,
+html:not(.light) .admin-ui textarea { background-color: #0d0d0f; color-scheme: dark; }
+html:not(.light) .admin-ui thead tr { background: rgba(255, 255, 255, .025); }
+html:not(.light) .admin-ui tbody tr:hover { background: rgba(255, 255, 255, .025); }
+html:not(.light) .admin-ui .text-gray-500 { color: #85858f; }
+
+/* Shell */
+.admin-ui .admin-nav-item { color: #9a9aa4; }
+.admin-ui .admin-nav-item:hover { color: #fff; background: rgba(255, 255, 255, .04); }
+.admin-ui .admin-nav-item[aria-current="page"] { color: #fff; background: rgba(200, 169, 106, .11); }
+.admin-ui .admin-nav-item[aria-current="page"] svg:first-child { color: var(--color-primary); }
+.admin-ui .admin-nav-item[aria-current="page"]::before {
+  content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--color-primary);
+}
+html.light .admin-ui .admin-nav-item[aria-current="page"] { color: #0f172a !important; background: #f4eddd; }
+
+/* The logo file is a white mark on black */
+.admin-ui .brand-mark { mix-blend-mode: screen; }
+html.light .admin-ui .brand-mark { filter: invert(1); mix-blend-mode: multiply; }
+
+/* Calmer section headings inside the tabs */
+.admin-ui main h1.uppercase, .admin-ui main h2.uppercase { text-transform: none; letter-spacing: -0.01em; }
+
+/* The menu is "fixed" on phones, which made the light-theme dialog rule box the user name */
+html.light .admin-ui aside [class*="max-w-"] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+/* Dialogs opening: the backdrop fades in and the box rises into place */
+.admin-ui .fixed.inset-0.flex, .admin-confirm { animation: admin-fade .2s ease-out both; }
+.admin-ui .fixed.inset-0.flex > :not(.absolute), .admin-confirm > * { animation: admin-rise .34s cubic-bezier(.2, .9, .3, 1.1) both; }
+.admin-ui .fixed.right-0.top-0.bottom-0 { animation: admin-slide .34s cubic-bezier(.2, .8, .2, 1) both; }
+.admin-ui div.fixed.inset-0.z-40:not(.flex) { animation: admin-fade .2s ease-out both; }
+.admin-ui .palette-input { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+@keyframes admin-fade { from { opacity: 0; } }
+@keyframes admin-rise { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+@keyframes admin-slide { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-ui .fixed, .admin-ui .fixed > *, .admin-confirm, .admin-confirm > * { animation: none !important; }
+}
+
+/* Narrow screens: switchers and button rows must not push the page sideways */
+@media (max-width: 640px) {
+  .admin-ui main div.flex.p-1.rounded-xl { max-width: 100%; overflow-x: auto; }
+  .admin-ui main div.flex.items-center.gap-3:has(> button) { flex-wrap: wrap; }
+}
+
+/* Spacing utilities on the page must not shorten a full-screen overlay */
+.admin-ui main .fixed.inset-0 { margin: 0 !important; }

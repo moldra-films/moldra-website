@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabaseServer";
+import { clientActivity } from "@/lib/clientActivity";
 import { parseChanges, saveRows } from "@/lib/saveRows";
 import { getAuth, unauthorized, type AuthContext } from "@/lib/apiAuth";
 
@@ -90,17 +91,26 @@ export async function POST(request: Request) {
         if (!proj || typeof proj.id !== "number") continue;
         const { data: existing } = await supabase
           .from("projects")
-          .select("id, client_name")
+          .select("id, client_name, name, status, comments")
           .eq("id", proj.id)
           .maybeSingle();
         if (!existing || !owns(existing.client_name)) continue;
         const patch: Record<string, unknown> = {};
         if (Array.isArray(proj.comments)) patch.comments = proj.comments;
-        if (typeof proj.status === "string") patch.status = proj.status;
+        // The only status a client may set is the approval of the cut
+        if (proj.status === "Concluído") patch.status = proj.status;
         if (Object.keys(patch).length === 0) continue;
         const { error: updateError } = await supabase.from("projects").update(patch).eq("id", proj.id);
         if (updateError) throw updateError;
         updated++;
+
+        const time = new Date().toLocaleString("pt-BR", { timeZone: "America/Manaus", dateStyle: "short", timeStyle: "short" });
+        const notices = clientActivity(existing, patch).map((notice, i) => ({ id: Date.now() + i, time, unread: true, ...notice }));
+        if (notices.length > 0) {
+          // The client's action is already saved; a failed notice must not undo it
+          const { error: noticeError } = await supabase.from("notifications").insert(notices);
+          if (noticeError) console.error("Error notifying the team:", noticeError);
+        }
       }
       return NextResponse.json({ success: true, updated });
     }

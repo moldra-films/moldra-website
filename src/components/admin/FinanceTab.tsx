@@ -127,6 +127,7 @@ export default function FinanceTab() {
   const [goals, setGoals] = useState<FinancialGoal[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [importedTransactions, setImportedTransactions] = useState<ImportedTransaction[]>([]);
+  const statementImported = importedTransactions.length > 0;
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
   // Loading & Action States
@@ -146,7 +147,6 @@ export default function FinanceTab() {
   const [openFinanceConnected, setOpenFinanceConnected] = useState(false);
   const [showOpenFinanceModal, setShowOpenFinanceModal] = useState(false);
   const [uploadingTxId, setUploadingTxId] = useState<string | null>(null);
-  const [statementImported, setStatementImported] = useState(false);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
@@ -1098,34 +1098,6 @@ export default function FinanceTab() {
     }
   };
 
-  const handleConfirmBankConnection = (bankName: string) => {
-    setOpenFinanceConnected(true);
-    setShowOpenFinanceModal(false);
-    
-    // Update sync dates on bankAccounts
-    const updated = bankAccounts.map(b => b.bank === bankName ? { ...b, lastSync: new Date().toISOString() } : b);
-    saveEntity("bank-accounts", updated);
-
-    // Add audit log
-    const now = new Date();
-    const log: AuditLog = {
-      id: `log-of-${Date.now()}`,
-      user: activeUser,
-      date: now.toISOString().split("T")[0],
-      time: now.toTimeString().split(" ")[0],
-      action: `${activeUser} conectou a conta ${bankName} via Open Finance.`,
-      oldValue: "Desconectada",
-      newValue: "Conectada Open Finance",
-      targetId: "open-finance"
-    };
-    saveEntity("audit-logs", [log, ...auditLogs]);
-  };
-
-  const simulateImportStatement = () => {
-    setStatementImported(true);
-    alert("Simulando importação: 4 lançamentos importados do extrato Nubank. Analisando correspondências...");
-  };
-
   const executeAutoReconciliation = () => {
     let reconciledCount = 0;
     
@@ -1776,26 +1748,34 @@ Moldra Films • CNPJ: 65.201.797/0001-30 • Manaus/AM`;
         accept="image/*,application/pdf"
       />
 
-      {/* Header banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded border border-primary/20 uppercase tracking-widest">
-              ERP Control Center
-            </span>
-            {openFinanceConnected && (
-              <span className="text-[10px] bg-green-500/10 text-green-400 font-bold px-2 py-0.5 rounded border border-green-500/20 uppercase tracking-widest flex items-center gap-1">
-                <Check className="w-2.5 h-2.5" /> Open Finance Ativo
-              </span>
-            )}
-          </div>
-          <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-wider text-white mt-2 font-display">
-            Gestão Financeira Integrada
-          </h2>
-          <p className="text-xs text-gray-500 font-sans mt-1">
-            Controle de fluxo de caixa, DRE contábil, conciliações automáticas e auditorias em tempo real.
-          </p>
-        </div>
+      {/* Sections on top, period right below */}
+      <div className="space-y-4">
+        <nav aria-label="Seções do financeiro" className="flex gap-1 overflow-x-auto border-b border-white/5">
+          {[
+            { id: "dashboard", label: "Resumo" },
+            { id: "transactions", label: "Movimentações" },
+            { id: "receivables-payables", label: "Pagar e receber" },
+            { id: "reconciliation", label: "Conciliação" },
+            { id: "statements", label: "Relatórios e DRE" },
+            { id: "assets-goals", label: "Metas e patrimônio" },
+            { id: "audit", label: "Auditoria" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveSubTab(item.id)}
+              className={`relative shrink-0 cursor-pointer px-3 pb-3 text-[13px] font-medium ${activeSubTab === item.id ? "text-white" : "text-gray-500 hover:text-white"}`}
+            >
+              {item.label}
+              {activeSubTab === item.id && <motion.span layoutId="finance-tab" className="absolute inset-x-0 bottom-0 h-0.5 bg-primary" />}
+            </button>
+          ))}
+        </nav>
+
+        {openFinanceConnected && (
+          <span className="inline-flex items-center gap-1 rounded border border-green-500/20 bg-green-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-green-400">
+            <Check className="w-2.5 h-2.5" /> Open Finance Ativo
+          </span>
+        )}
 
         {/* Date Filter Controls */}
         <div className="flex flex-wrap items-center gap-2 bg-black/40 border border-white/5 p-1 rounded-xl w-fit">
@@ -1878,10 +1858,6 @@ Moldra Films • CNPJ: 65.201.797/0001-30 • Manaus/AM`;
                         <ArrowDownRight className="w-5 h-5" />
                       </div>
                     </div>
-                    <div className="text-[10px] text-gray-500 mt-4 flex items-center gap-1">
-                      <TrendingUp className="w-3 h-3 text-green-400" />
-                      <span className="text-green-400 font-semibold">+14.2%</span> em relação ao período anterior
-                    </div>
                   </div>
 
                   {/* Card: Saídas */}
@@ -1897,10 +1873,6 @@ Moldra Films • CNPJ: 65.201.797/0001-30 • Manaus/AM`;
                       <div className="p-2 rounded-xl bg-red-500/10 text-red-400">
                         <ArrowUpRight className="w-5 h-5" />
                       </div>
-                    </div>
-                    <div className="text-[10px] text-gray-500 mt-4 flex items-center gap-1">
-                      <TrendingUp className="w-3 h-3 text-red-400" />
-                      <span className="text-red-400 font-semibold">+6.5%</span> em relação ao período anterior
                     </div>
                   </div>
 
@@ -2649,13 +2621,6 @@ Moldra Films • CNPJ: 65.201.797/0001-30 • Manaus/AM`;
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <button
-                        onClick={simulateImportStatement}
-                        className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/5 text-gray-300 font-bold rounded-xl text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
-                      >
-                        <Upload className="w-3.5 h-3.5 text-primary" /> Importar Extrato (Simulador)
-                      </button>
-
                       {statementImported && (
                         <button
                           onClick={executeAutoReconciliation}
@@ -4671,7 +4636,7 @@ Moldra Films • CNPJ: 65.201.797/0001-30 • Manaus/AM`;
         </div>
       )}
 
-      {/* Modal: Open Finance Bank Connection Simulator Selector */}
+      {/* Modal: Open Finance bank connection */}
       {showOpenFinanceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <motion.div 
@@ -4681,7 +4646,7 @@ Moldra Films • CNPJ: 65.201.797/0001-30 • Manaus/AM`;
           >
             <div className="px-6 py-4 border-b border-white/5 bg-black/40 flex justify-between items-center text-left">
               <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-1.5">
-                <Building className="w-4 h-4 text-primary" /> Escolha o Banco (Open Finance)
+                <Building className="w-4 h-4 text-primary" /> Conectar Banco (Open Finance)
               </h3>
               <button onClick={() => setShowOpenFinanceModal(false)} className="p-1 hover:bg-white/5 rounded text-gray-400 hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
@@ -4699,32 +4664,10 @@ Moldra Films • CNPJ: 65.201.797/0001-30 • Manaus/AM`;
                   <Sparkles className="w-4 h-4 shrink-0" /> Conectar Banco Real (Pluggy)
                 </button>
                 <span className="text-[9px] text-gray-500 block leading-relaxed text-left">
-                  Conexão segura utilizando chaves oficiais Pluggy. Permite contas em Sandbox ou reais.
+                  Conexão segura utilizando chaves oficiais Pluggy.
                 </span>
               </div>
 
-              <div className="relative flex py-2 items-center">
-                <div className="flex-grow border-t border-white/5"></div>
-                <span className="flex-shrink mx-4 text-gray-500 uppercase tracking-widest text-[8px] font-bold">ou</span>
-                <div className="flex-grow border-t border-white/5"></div>
-              </div>
-
-              {/* Option B: Simulation */}
-              <div className="space-y-2.5">
-                <span className="text-gray-400 font-bold block uppercase tracking-wider text-[9px] text-left">Simulador Rápido</span>
-                <div className="grid grid-cols-1 gap-2.5">
-                  {["Nubank", "Itaú", "Bradesco"].map((bankName) => (
-                    <button
-                      key={bankName}
-                      onClick={() => handleConfirmBankConnection(bankName)}
-                      className="w-full py-3 bg-black/35 hover:bg-white/5 border border-white/5 hover:border-primary/20 text-white font-semibold rounded-xl text-xs transition-all cursor-pointer flex items-center justify-between px-4 uppercase tracking-wider"
-                    >
-                      <span>Simular {bankName} PJ</span>
-                      <ChevronRight className="w-4 h-4 text-primary" />
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
           </motion.div>
         </div>

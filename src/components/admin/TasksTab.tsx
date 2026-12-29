@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQuickAction } from "./quickAction";
 import { useAdmin, Task } from "@/context/AdminContext";
 import { Plus, CheckSquare, Clock, Tag, X, User, Edit, Trash2, GripVertical } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -130,16 +131,15 @@ export default function TasksTab() {
     { status: "Concluído", label: "Concluído", color: "bg-green-500/10 border-green-500/20 text-green-400" },
   ];
 
+  useQuickAction("new-task", () => setShowAddTask(true));
+
   return (
     <div className="p-8 space-y-8">
-      {/* Header Area */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-bold uppercase tracking-wider text-white">Quadro Scrum (Tarefas)</h2>
-          <p className="text-xs text-gray-500 font-sans mt-1">
-            Arraste e solte os cards entre as colunas para atualizar o status em tempo real.
-          </p>
-        </div>
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-gray-500">
+          {tasks.filter((t) => t.status !== "Concluído").length} em aberto · arraste os cartões para mudar o status
+        </p>
 
         <button
           onClick={() => setShowAddTask(true)}

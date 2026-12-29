@@ -846,7 +846,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       {/* Global Confirmation Modal */}
       {confirmConfig && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-fade-in">
+        <div className="admin-confirm fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-fade-in">
           <div className="w-full max-w-md bg-dark-card border border-white/10 rounded-2xl overflow-hidden shadow-2xl p-6 space-y-5 animate-scale-up">
             <div className="flex items-start gap-4">
               <div className={`p-3 rounded-xl shrink-0 ${

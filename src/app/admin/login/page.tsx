@@ -64,25 +64,21 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#060606] flex items-center justify-center p-6 relative overflow-hidden font-sans">
-      {/* Background decorations */}
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full bg-primary/5 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-[400px] h-[400px] rounded-full bg-primary/5 blur-[120px] pointer-events-none" />
+    <div className="grid min-h-dvh bg-[#09090a] font-sans lg:grid-cols-2">
+      <aside className="relative hidden overflow-hidden lg:block">
+        <Image src="/about_cinematic.png" alt="" fill sizes="50vw" priority className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#09090a] via-[#09090a]/50 to-transparent" />
+        <p className="absolute bottom-12 left-12 right-12 font-display text-3xl font-semibold leading-snug text-white">
+          Bastidores da <span className="text-primary">Moldra Films</span>
+        </p>
+      </aside>
 
-      <div className="w-full max-w-md bg-black/40 border border-white/5 p-8 rounded-2xl backdrop-blur-md space-y-8 relative z-10 shadow-2xl">
-        {/* Header Logo */}
-        <div className="flex flex-col items-center text-center space-y-3">
-          <Image
-            src="/logo.png"
-            alt="Moldra Films Logo"
-            width={180}
-            height={50}
-            className="h-10 w-auto object-contain"
-          />
-          <p className="text-[10px] text-primary uppercase tracking-widest font-bold">
-            Área Administrativa (Equipe)
-          </p>
-        </div>
+      <main className="flex items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-8">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Área da equipe</p>
+            <h1 className="mt-2 font-display text-2xl font-semibold text-white">Entrar no painel</h1>
+          </div>
 
         {/* Login form */}
         <form onSubmit={handleLogin} className="space-y-4">
@@ -98,7 +94,7 @@ export default function AdminLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nome@moldrafilms.com.br"
-                className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-xs text-white focus:outline-none focus:border-primary font-sans font-light"
+                className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3.5 text-sm text-white focus:outline-none focus:border-primary font-sans font-light"
               />
             </div>
           </div>
@@ -115,7 +111,7 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-xs text-white focus:outline-none focus:border-primary font-sans font-light"
+                className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3.5 text-sm text-white focus:outline-none focus:border-primary font-sans font-light"
               />
             </div>
           </div>
@@ -130,7 +126,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-primary hover:bg-[#B39356] text-black font-semibold rounded-xl text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full py-3.5 bg-primary hover:bg-[#B39356] text-black font-semibold rounded-xl text-sm transition-colors cursor-pointer disabled:opacity-50"
           >
             {loading ? "Autenticando..." : "Entrar no Painel"}
           </button>
@@ -139,7 +135,10 @@ export default function AdminLoginPage() {
             Esqueceu a senha?
           </Link>
         </form>
-      </div>
+
+          <a href="/" className="block text-center text-xs text-gray-500 hover:text-white">Voltar ao site</a>
+        </div>
+      </main>
     </div>
   );
 }

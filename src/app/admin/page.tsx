@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { AdminProvider } from "@/context/AdminContext";
+import { useEffect, useState } from "react";
+import CommandPalette from "@/components/admin/CommandPalette";
+import "./admin.css";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
 import { motion, AnimatePresence } from "framer-motion";
@@ -22,37 +23,37 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const getTabTitle = () => {
-    switch (activeTab) {
-      case "dashboard":
-        return "Painel de Controle Principal";
-      case "crm":
-        return "CRM & Gestão de Leads";
-      case "projects":
-        return "Projetos & Pauta de Gravações";
-      case "tasks":
-        return "Gerenciamento de Tarefas";
-      case "finance":
-        return "Faturamentos & Contabilidade";
-      case "inventory":
-        return "Gestão de Inventário & Locações";
-      case "approval":
-        return "Portal do Cliente & Aprovação";
-      case "event-media":
-        return "Gestão de Mídias de Eventos";
-      case "copilot":
-        return "IA Copilot Produtora";
-      case "settings":
-        return "Configurações Globais";
-      default:
-        return "Painel Administrativo";
-    }
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsSearchOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const titles: Record<string, [string, string]> = {
+    dashboard: ["Visão geral", "Início"],
+    crm: ["Funil e clientes", "Comercial"],
+    projects: ["Projetos e pauta", "Produção"],
+    tasks: ["Tarefas", "Produção"],
+    finance: ["Financeiro", "Gestão"],
+    inventory: ["Equipamentos e locações", "Gestão"],
+    approval: ["Portal de aprovação", "Entregas"],
+    "event-media": ["Galerias de fotos", "Entregas"],
+    copilot: ["Modelos prontos", "Sistema"],
+    settings: ["Configurações", "Sistema"],
   };
+  const [title, section] = titles[activeTab] ?? ["Painel", "Início"];
 
   const renderTabContent = () => {
     switch (activeTab) {
       case "dashboard":
-        return <DashboardTab />;
+        return <DashboardTab goTo={setActiveTab} />;
       case "crm":
         return <CRMTab />;
       case "projects":
@@ -72,12 +73,19 @@ export default function AdminPage() {
       case "settings":
         return <SettingsTab />;
       default:
-        return <DashboardTab />;
+        return <DashboardTab goTo={setActiveTab} />;
     }
   };
 
   return (
-    <div className="flex h-screen bg-[#0B0B0B] text-white overflow-hidden font-sans relative">
+    <div className="admin-ui flex h-dvh bg-[#0B0B0B] text-white overflow-hidden font-sans relative">
+      <CommandPalette
+        open={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        goTo={setActiveTab}
+        sections={Object.entries(titles).map(([id, [name]]) => ({ id, title: name }))}
+      />
+
       {/* Fixed Left Sidebar */}
       <AdminSidebar 
         activeTab={activeTab} 
@@ -90,12 +98,14 @@ export default function AdminPage() {
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         {/* Header Panel */}
         <AdminHeader 
-          title={getTabTitle()} 
+          title={title}
+          section={section}
+          onSearch={() => setIsSearchOpen(true)}
           onMenuClick={() => setIsSidebarOpen(true)}
         />
 
         {/* Tab Content Display Area */}
-        <main className="flex-1 overflow-y-auto bg-black/30 relative">
+        <main className="flex-1 overflow-y-auto relative">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -103,7 +113,7 @@ export default function AdminPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="min-h-full"
+              className="min-h-full mx-auto w-full max-w-[1500px]"
             >
               {renderTabContent()}
             </motion.div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { useQuickAction } from "./quickAction";
 import { useAdmin, Lead, Client } from "@/context/AdminContext";
 import { Plus, ArrowRight, CheckCircle2, User, Search, MessageSquare, PhoneCall, Edit, Trash2, GripVertical, Upload } from "lucide-react";
 import { motion } from "framer-motion";
@@ -22,6 +23,7 @@ export default function CRMTab() {
   } = useAdmin();
   
   const [searchQuery, setSearchQuery] = useState("");
+  const [view, setView] = useState<"funil" | "clientes">("funil");
   const [showAddLead, setShowAddLead] = useState(false);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [draggedLeadId, setDraggedLeadId] = useState<number | null>(null);
@@ -286,21 +288,45 @@ export default function CRMTab() {
     { stage: "Negociação", label: "Negociação", color: "bg-orange-500/10 border-orange-500/20 text-orange-400" },
   ];
 
+  useQuickAction("new-lead", () => {
+    setView("funil");
+    setShowAddLead(true);
+  });
+
   return (
-    <div className="p-8 space-y-12">
-      {/* Upper Area: Pipeline Title & Add Lead Trigger */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-bold uppercase tracking-wider text-white">Funil Comercial (CRM)</h2>
-          <p className="text-xs text-gray-500 font-sans mt-1">Acompanhe as propostas e converta leads em clientes com um clique.</p>
+    <div className="space-y-6 p-4 md:p-8">
+      {/* Toolbar: switch view on the left, create on the right */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-xl border border-white/5 bg-dark-card p-1">
+          {([["funil", "Funil de vendas", leads.length], ["clientes", "Clientes", clients.length]] as const).map(([id, label, count]) => (
+            <button
+              key={id}
+              onClick={() => setView(id)}
+              className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold ${view === id ? "bg-primary text-black" : "text-gray-400 hover:text-white"}`}
+            >
+              {label} <span className="ml-1 tabular-nums opacity-70">{count}</span>
+            </button>
+          ))}
         </div>
 
+        {view === "funil" && (
+          <p className="mr-auto text-xs text-gray-500">
+            Em negociação:{" "}
+            <span className="font-semibold text-white">
+              {leads
+                .filter((l) => l.stage !== "Fechado" && l.stage !== "Perdido")
+                .reduce((sum, l) => sum + (Number(l.value) || 0), 0)
+                .toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })}
+            </span>
+          </p>
+        )}
+
         <button
-          onClick={() => setShowAddLead(true)}
-          className="px-5 py-2.5 bg-primary hover:bg-[#B39356] text-black font-semibold rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5"
+          onClick={() => (view === "funil" ? setShowAddLead(true) : setShowAddClient(true))}
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-black hover:bg-[#B39356]"
         >
-          <Plus className="w-3.5 h-3.5" />
-          Novo Lead
+          <Plus className="h-3.5 w-3.5" />
+          {view === "funil" ? "Novo lead" : "Novo cliente"}
         </button>
       </div>
 
@@ -425,7 +451,7 @@ export default function CRMTab() {
       )}
 
       {/* Kanban Board Grid with Drag & Drop */}
-      <div className="overflow-x-auto pb-4 -mx-2 px-2">
+      <div className="overflow-x-auto pb-4 -mx-2 px-2" hidden={view !== "funil"}>
         <div className="grid grid-cols-1 md:grid-cols-5 min-w-[960px] lg:min-w-0 gap-6">
         {pipelineStages.map((stageObj) => {
           const stageLeads = leads.filter((lead) => lead.stage === stageObj.stage);
@@ -547,21 +573,9 @@ export default function CRMTab() {
       </div>
 
       {/* Clients Directory */}
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="space-y-4" hidden={view !== "clientes"}>
+        <div>
           <div>
-            <h2 className="text-base font-bold uppercase tracking-wider text-white">Diretório de Clientes Ativos</h2>
-            <p className="text-xs text-gray-500 font-sans mt-1">Lista completa de marcas que já possuem projetos conosco.</p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowAddClient(true)}
-              className="px-4 py-2.5 bg-primary hover:bg-[#B39356] text-black font-semibold rounded-xl text-[10px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Novo Cliente
-            </button>
             <div className="relative">
               <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 transform -translate-y-1/2" />
               <input

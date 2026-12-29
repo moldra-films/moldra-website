@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import ShootCalendar from "./ShootCalendar";
+import { useQuickAction } from "./quickAction";
 import { useAdmin, Project } from "@/context/AdminContext";
-import { Film, Calendar, MapPin, AlignLeft, CheckSquare, Users, Edit3, X, Play, Sliders, ChevronRight, Trash2 } from "lucide-react";
+import { Film, Calendar, MapPin, AlignLeft, CheckSquare, Users, Edit3, X, Play, Sliders, ChevronRight, Trash2 , Plus } from "lucide-react";
 import { motion } from "framer-motion";
 
 const getStatusColor = (status: Project["status"]) => {
@@ -276,41 +278,33 @@ export default function ProjectsTab() {
     setNewCheckItem("");
   };
 
-  const toggleChecklistItem = (projId: number, checkIndex: number) => {
-    const proj = projects.find((p) => p.id === projId);
-    if (proj) {
-      const updatedList = [...proj.checklist];
-      // Toggle string text indicator or delete/modify. Since we store string checklist items, let's toggle with an indicator or just allow removing/editing.
-      // Let's make checklist item toggleable by prefixing "[COMPLETADO] " or just mapping it.
-      // Better yet, we can support removing the checklist item or editing. Let's make click delete/complete or simply list them.
-      // Let's make it a deletion trigger:
-      const filteredList = updatedList.filter((_, idx) => idx !== checkIndex);
-      updateProjectChecklist(projId, filteredList);
-      if (selectedProject?.id === projId) {
-        setSelectedProject((prev) => (prev ? { ...prev, checklist: filteredList } : null));
-      }
+  // Checklist items are plain text; a leading "✓ " marks the ones already done
+  const saveChecklist = (projId: number, list: string[]) => {
+    updateProjectChecklist(projId, list);
+    if (selectedProject?.id === projId) {
+      setSelectedProject((prev) => (prev ? { ...prev, checklist: list } : null));
     }
+  };
+
+  const toggleChecklistItem = (projId: number, checkIndex: number) => {
+    const list = projects.find((p) => p.id === projId)?.checklist;
+    if (!list) return;
+    saveChecklist(projId, list.map((item, i) => (i !== checkIndex ? item : item.startsWith("✓ ") ? item.slice(2) : `✓ ${item}`)));
+  };
+
+  const removeChecklistItem = (projId: number, checkIndex: number) => {
+    const list = projects.find((p) => p.id === projId)?.checklist;
+    if (list) saveChecklist(projId, list.filter((_, i) => i !== checkIndex));
   };
 
   const projectStatuses: Project["status"][] = ["Briefing", "Planejamento", "Em Produção", "Aprovação", "Concluído"];
 
+  useQuickAction("new-project", () => setShowAddProject(true));
+
   return (
     <div className="p-8 space-y-8 relative">
-      {/* Header View Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-base font-bold uppercase tracking-wider text-white">Cronograma & Projetos</h2>
-          <p className="text-xs text-gray-500 font-sans mt-1">Gerencie diárias de gravações, pautas, shotlists e o andamento das produções.</p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowAddProject(true)}
-            className="px-4 py-2.5 bg-primary hover:bg-[#B39356] text-black font-semibold rounded-xl text-[10px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
-          >
-            Novo Projeto
-          </button>
-
+      {/* Toolbar: views on the left, create on the right */}
+      <div className="flex flex-wrap-reverse items-center justify-between gap-3">
           {/* View Switchers */}
           <div className="flex bg-dark-card border border-white/5 p-1 rounded-xl">
             {([
@@ -332,7 +326,13 @@ export default function ProjectsTab() {
               </button>
             ))}
           </div>
-        </div>
+        <button
+          onClick={() => setShowAddProject(true)}
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-black hover:bg-[#B39356]"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Novo projeto
+        </button>
       </div>
 
       {/* Main Content Area based on View Mode */}
@@ -447,48 +447,7 @@ export default function ProjectsTab() {
         </div>
       )}
 
-      {viewMode === "calendario" && (
-        <div className="p-6 rounded-2xl bg-dark-card border border-white/5 space-y-6">
-          <div className="flex justify-between items-center border-b border-white/5 pb-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Julho & Agosto 2026</h3>
-            <span className="text-[11px] text-gray-500 font-sans">Dias com gravações marcadas</span>
-          </div>
-
-          <div className="grid grid-cols-7 gap-3 text-center text-xs">
-            {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => (
-              <span key={d} className="text-[10px] uppercase font-bold text-gray-500">{d}</span>
-            ))}
-            {[...Array(26)].map((_, i) => (
-              <div key={i} className="aspect-square bg-white/5 border border-white/5 rounded-xl flex items-center justify-center text-gray-600 font-light select-none">
-                {i + 1}
-              </div>
-            ))}
-            {/* Days with shoots */}
-            {[27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25].map((d) => {
-              const matches = projects.filter((p) => p.dateShoot.endsWith("-" + (d < 10 ? "0" + d : d)));
-              const hasShoot = matches.length > 0;
-              return (
-                <div
-                  key={d}
-                  className={`aspect-square border rounded-xl flex flex-col items-center justify-between p-1.5 cursor-pointer relative ${
-                    hasShoot
-                      ? "bg-primary/10 border-primary text-primary font-bold shadow-md shadow-primary/5"
-                      : "bg-black/25 border-white/5 text-gray-400 hover:border-white/10"
-                  }`}
-                  onClick={() => hasShoot && setSelectedProject(matches[0])}
-                >
-                  <span className="text-[10px] self-start">{d}</span>
-                  {hasShoot && (
-                    <span className="text-[8px] uppercase tracking-tighter text-white font-semibold truncate w-full">
-                      {matches[0].name.split(" ")[0]}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {viewMode === "calendario" && <ShootCalendar projects={projects} onSelect={setSelectedProject} />}
 
       {viewMode === "timeline" && (
         <div className="p-6 rounded-2xl bg-dark-card border border-white/5 space-y-6">
@@ -609,22 +568,27 @@ export default function ProjectsTab() {
               <div className="space-y-3">
                 <div className="flex items-center gap-1">
                   <CheckSquare className="w-4 h-4 text-primary" />
-                  <label className="text-[10px] uppercase font-bold text-gray-400">Checklist de Produção (Clique para concluir)</label>
+                  <label className="text-[10px] uppercase font-bold text-gray-400">Checklist de Produção</label>
                 </div>
                 <ul className="space-y-2">
-                  {selectedProject.checklist.map((item, idx) => (
-                    <li
-                      key={idx}
-                      onClick={() => toggleChecklistItem(selectedProject.id, idx)}
-                      className="text-xs text-gray-300 font-sans font-light bg-black/30 p-2.5 rounded-lg border border-white/5 flex justify-between items-center cursor-pointer hover:border-red-500/20 hover:text-red-400 group"
-                    >
-                      <span className="flex items-center gap-2">
-                        <CheckSquare className="w-3.5 h-3.5 text-primary" />
-                        {item}
-                      </span>
-                      <span className="text-[9px] uppercase font-bold text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">Excluir</span>
-                    </li>
-                  ))}
+                  {selectedProject.checklist.map((item, idx) => {
+                    const done = item.startsWith("✓ ");
+                    return (
+                      <li key={idx} className="flex items-center gap-2 rounded-lg border border-white/5 bg-black/30 p-2.5 text-xs text-gray-300">
+                        <label className="flex flex-1 cursor-pointer items-center gap-2">
+                          <input type="checkbox" checked={done} onChange={() => toggleChecklistItem(selectedProject.id, idx)} className="h-3.5 w-3.5 accent-[#bf9e69]" />
+                          <span className={done ? "text-gray-500 line-through" : ""}>{done ? item.slice(2) : item}</span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => removeChecklistItem(selectedProject.id, idx)}
+                          className="cursor-pointer text-[10px] font-semibold text-gray-500 hover:text-red-400"
+                        >
+                          Excluir
+                        </button>
+                      </li>
+                    );
+                  })}
                   {selectedProject.checklist.length === 0 && (
                     <div className="text-[10px] text-gray-500 font-sans">Sem itens de checklist</div>
                   )}
