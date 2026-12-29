@@ -15,7 +15,8 @@ import {
   LogOut,
   Camera,
   X,
-  FileText
+  FileText,
+  ClipboardList
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -112,6 +113,7 @@ export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose 
       title: "Produção",
       items: [
         { id: "projects", label: "Projetos e pauta", icon: Film },
+        { id: "call-sheets", label: "Ordem do dia", icon: ClipboardList },
         { id: "tasks", label: "Tarefas", icon: CheckSquare },
       ],
     },

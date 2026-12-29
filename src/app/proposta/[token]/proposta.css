@@ -28,3 +28,4 @@
   .proposta .folha { box-shadow: none; padding: 0; max-width: none; }
   .proposta .imprimir, .proposta .aceite { display: none; }
 }
+.proposta .link { color: #7a5c24; text-decoration: underline; font-size: 14px; }

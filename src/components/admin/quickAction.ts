@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 // "Open the new-lead form" requested from outside the tab that owns the form.
-export type QuickAction = "new-lead" | "new-project" | "new-task" | "new-proposal";
+export type QuickAction = "new-lead" | "new-project" | "new-task" | "new-proposal" | "new-call-sheet";
 
 let pending: QuickAction | null = null;
 let pendingLead: number | null = null;
