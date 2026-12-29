@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ProposalsTab from "@/components/admin/ProposalsTab";
+import { requestAction } from "@/components/admin/quickAction";
 import CommandPalette from "@/components/admin/CommandPalette";
 import "./admin.css";
 import AdminSidebar from "@/components/admin/AdminSidebar";
@@ -44,6 +46,7 @@ export default function AdminPage() {
     finance: ["Financeiro", "Gestão"],
     inventory: ["Equipamentos e locações", "Gestão"],
     approval: ["Portal de aprovação", "Entregas"],
+    proposals: ["Propostas e contratos", "Comercial"],
     "event-media": ["Galerias de fotos", "Entregas"],
     copilot: ["Modelos prontos", "Sistema"],
     settings: ["Configurações", "Sistema"],
@@ -55,7 +58,7 @@ export default function AdminPage() {
       case "dashboard":
         return <DashboardTab goTo={setActiveTab} />;
       case "crm":
-        return <CRMTab />;
+        return <CRMTab onProposal={(id) => { setActiveTab("proposals"); requestAction("new-proposal", id); }} />;
       case "projects":
         return <ProjectsTab />;
       case "tasks":
@@ -64,6 +67,8 @@ export default function AdminPage() {
         return <FinanceTab />;
       case "inventory":
         return <InventoryTab />;
+      case "proposals":
+        return <ProposalsTab />;
       case "approval":
         return <ApprovalTab />;
       case "event-media":

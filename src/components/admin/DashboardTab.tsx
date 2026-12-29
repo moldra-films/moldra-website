@@ -51,6 +51,9 @@ export default function DashboardTab({ goTo }: { goTo: (tab: string) => void }) 
     ...[...toReceive, ...toPay]
       .filter((t) => t.date && toDate(t.date) <= limit)
       .map((t) => ({ key: `f${t.id}`, date: t.date, title: t.description, kind: isRevenue(t) ? "A receber" : "A pagar", tab: "finance" })),
+    ...leads
+      .filter((l) => l.nextContact && l.stage !== "Perdido" && l.stage !== "Fechado" && toDate(l.nextContact) <= limit)
+      .map((l) => ({ key: `l${l.id}`, date: l.nextContact!, title: l.company || l.name, kind: "Retornar contato", tab: "crm" })),
   ]
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .slice(0, 6);

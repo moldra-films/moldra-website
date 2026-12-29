@@ -6,7 +6,7 @@ import { useAdmin, Lead, Client } from "@/context/AdminContext";
 import { Plus, ArrowRight, CheckCircle2, User, Search, MessageSquare, PhoneCall, Edit, Trash2, GripVertical, Upload } from "lucide-react";
 import { motion } from "framer-motion";
 
-export default function CRMTab() {
+export default function CRMTab({ onProposal }: { onProposal: (leadId: number) => void }) {
   const { 
     leads, 
     clients, 
@@ -38,6 +38,8 @@ export default function CRMTab() {
     projectType: "Vídeo Institucional",
     value: 0,
     details: "",
+    source: "",
+    nextContact: "",
   });
 
   const handleCreateLead = (e: React.FormEvent) => {
@@ -51,6 +53,8 @@ export default function CRMTab() {
         projectType: newLead.projectType,
         value: Number(newLead.value),
         details: newLead.details,
+        source: newLead.source,
+        nextContact: newLead.nextContact,
       });
       setEditingLead(null);
     } else {
@@ -63,6 +67,8 @@ export default function CRMTab() {
         value: Number(newLead.value),
         stage: "Novo Lead",
         details: newLead.details,
+        source: newLead.source,
+        nextContact: newLead.nextContact,
       });
     }
     setNewLead({
@@ -73,6 +79,8 @@ export default function CRMTab() {
       projectType: "Vídeo Institucional",
       value: 0,
       details: "",
+      source: "",
+      nextContact: "",
     });
     setShowAddLead(false);
   };
@@ -87,6 +95,8 @@ export default function CRMTab() {
       projectType: lead.projectType,
       value: lead.value,
       details: lead.details,
+      source: lead.source || "",
+      nextContact: lead.nextContact || "",
     });
     setShowAddLead(true);
   };
@@ -101,6 +111,8 @@ export default function CRMTab() {
       projectType: "Vídeo Institucional",
       value: 0,
       details: "",
+      source: "",
+      nextContact: "",
     });
     setShowAddLead(false);
   };
@@ -288,6 +300,8 @@ export default function CRMTab() {
     { stage: "Negociação", label: "Negociação", color: "bg-orange-500/10 border-orange-500/20 text-orange-400" },
   ];
 
+  const [losing, setLosing] = useState<{ id: number; reason: string } | null>(null);
+
   useQuickAction("new-lead", () => {
     setView("funil");
     setShowAddLead(true);
@@ -439,6 +453,29 @@ export default function CRMTab() {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <label className="block text-[10px] font-bold uppercase text-gray-400">
+                  Origem
+                  <select
+                    value={newLead.source}
+                    onChange={(e) => setNewLead({ ...newLead, source: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs font-normal normal-case text-white"
+                  >
+                    <option value="">Não informada</option>
+                    {["Site", "Instagram", "WhatsApp", "Indicação", "Cliente antigo", "Outro"].map((o) => <option key={o}>{o}</option>)}
+                  </select>
+                </label>
+                <label className="block text-[10px] font-bold uppercase text-gray-400">
+                  Próximo contato
+                  <input
+                    type="date"
+                    value={newLead.nextContact}
+                    onChange={(e) => setNewLead({ ...newLead, nextContact: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs font-normal text-white"
+                  />
+                </label>
+              </div>
+
               <button
                 type="submit"
                 className="w-full py-3 bg-primary hover:bg-[#B39356] text-black font-semibold rounded-xl text-xs uppercase tracking-wider transition-colors cursor-pointer"
@@ -529,8 +566,41 @@ export default function CRMTab() {
                         <p className="text-[10px] text-gray-400 font-sans mt-2 line-clamp-2 leading-relaxed font-light">{lead.details}</p>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                        <span className="text-xs font-bold text-white font-mono">
+                      {(lead.nextContact || lead.source) && (
+                        <p className="text-[10px] text-gray-500">
+                          {lead.nextContact && (
+                            <span className={lead.nextContact < new Date().toLocaleDateString("en-CA") ? "font-semibold text-red-400" : "text-gray-400"}>
+                              Falar em {lead.nextContact.split("-").reverse().join("/")}
+                            </span>
+                          )}
+                          {lead.nextContact && lead.source && " · "}
+                          {lead.source}
+                        </p>
+                      )}
+
+                      <div className="flex gap-3 text-[11px]">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onProposal(lead.id);
+                          }}
+                          className="cursor-pointer whitespace-nowrap font-semibold text-primary hover:underline"
+                        >
+                          Proposta
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLosing({ id: lead.id, reason: "Preço" });
+                          }}
+                          className="cursor-pointer text-gray-500 hover:text-red-400"
+                        >
+                          Perdi
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5">
+                        <span className="whitespace-nowrap text-xs font-bold text-white font-mono">
                           R$ {lead.value.toLocaleString("pt-BR")}
                         </span>
                         
@@ -571,6 +641,52 @@ export default function CRMTab() {
         })}
         </div>
       </div>
+
+      {view === "funil" && leads.some((l) => l.stage === "Perdido") && (
+        <details className="rounded-2xl border border-white/5 bg-dark-card p-4">
+          <summary className="cursor-pointer text-xs font-semibold text-gray-400">
+            Leads perdidos ({leads.filter((l) => l.stage === "Perdido").length})
+          </summary>
+          <ul className="mt-3 divide-y divide-white/5">
+            {leads.filter((l) => l.stage === "Perdido").map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+                <span className="min-w-0 truncate text-white">
+                  {l.company || l.name} <span className="text-gray-500">· {l.lostReason || "sem motivo"}</span>
+                </span>
+                <button onClick={() => updateLead(l.id, { stage: "Novo Lead", lostReason: "" })} className="cursor-pointer text-primary hover:underline">
+                  Reativar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {losing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateLead(losing.id, { stage: "Perdido", lostReason: losing.reason, nextContact: "" });
+              setLosing(null);
+            }}
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-dark-card p-6"
+          >
+            <h3 className="font-display text-sm font-semibold text-white">Por que perdemos este lead?</h3>
+            <select
+              value={losing.reason}
+              onChange={(e) => setLosing({ ...losing, reason: e.target.value })}
+              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+            >
+              {["Preço", "Prazo ou data", "Fechou com outro", "Parou de responder", "Desistiu do projeto", "Outro"].map((o) => <option key={o}>{o}</option>)}
+            </select>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setLosing(null)} className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-xs text-gray-400">Cancelar</button>
+              <button type="submit" className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-black">Marcar como perdido</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Clients Directory */}
       <div className="space-y-4" hidden={view !== "clientes"}>

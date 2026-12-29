@@ -38,6 +38,7 @@ export async function POST(request: Request) {
 
     const id = Date.now();
     const { error } = await supabase.from("leads").insert({
+      source: "Site",
       id,
       name,
       company: clean(body?.empresa, 120),

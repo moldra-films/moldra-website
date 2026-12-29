@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckSquare, Film, LayoutGrid, Search, User, Users } from "lucide-react";
+import { CheckSquare, FileText, Film, LayoutGrid, Search, User, Users } from "lucide-react";
 import { useAdmin } from "@/context/AdminContext";
 import { requestAction, QuickAction } from "./quickAction";
 
@@ -31,6 +31,7 @@ function Panel({ onClose, goTo, sections }: Omit<Props, "open">) {
 
   const all = [
     { group: "Criar", label: "Novo lead", icon: Users, run: create("crm", "new-lead") },
+    { group: "Criar", label: "Nova proposta", icon: FileText, run: create("proposals", "new-proposal") },
     { group: "Criar", label: "Novo projeto", icon: Film, run: create("projects", "new-project") },
     { group: "Criar", label: "Nova tarefa", icon: CheckSquare, run: create("tasks", "new-task") },
     ...sections.map((s) => ({ group: "Ir para", label: s.title, icon: LayoutGrid, run: () => goTo(s.id) })),

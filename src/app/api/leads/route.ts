@@ -27,6 +27,9 @@ export async function GET(request: Request) {
       value: Number(lead.value || 0),
       stage: lead.stage,
       details: lead.details,
+      source: lead.source || "",
+      nextContact: lead.next_contact || "",
+      lostReason: lead.lost_reason || "",
     }));
 
     return NextResponse.json(mapped, {
@@ -65,6 +68,9 @@ export async function POST(request: Request) {
         value: lead.value,
         stage: lead.stage,
         details: lead.details,
+        source: lead.source || null,
+        next_contact: lead.nextContact || null,
+        lost_reason: lead.lostReason || null,
       }));
 
       await saveRows("leads", insertRows, changes.remove);

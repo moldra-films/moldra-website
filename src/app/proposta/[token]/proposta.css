@@ -1,0 +1,30 @@
+/* A paper-like document with its own classes, so the site themes do not change it */
+.proposta { min-height: 100dvh; background: #e9e7e3; color: #1c1b19; padding: 24px 12px; }
+.proposta .folha { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 14px; padding: clamp(20px, 5vw, 56px); box-shadow: 0 10px 40px rgb(0 0 0 / .08); }
+.proposta header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border-bottom: 2px solid #bf9e69; padding-bottom: 16px; margin-bottom: 28px; }
+.proposta .marca { font-size: 20px; }
+.proposta h1 { font-size: 24px; font-weight: 700; color: #1c1b19; }
+.proposta h2 { font-size: 15px; font-weight: 700; margin: 32px 0 10px; color: #1c1b19; }
+.proposta .fraco { color: #6f6b64; font-size: 13px; }
+.proposta table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14px; }
+.proposta th, .proposta td { text-align: left; padding: 10px 6px; border-bottom: 1px solid #e6e2da; }
+.proposta th:not(:first-child), .proposta td:not(:first-child) { text-align: right; white-space: nowrap; }
+.proposta .total td { font-weight: 700; font-size: 17px; border-bottom: 0; }
+.proposta ul { padding-left: 18px; list-style: disc; font-size: 14px; line-height: 1.8; }
+.proposta .texto { white-space: pre-wrap; font-size: 14px; line-height: 1.6; margin-top: 16px; }
+.proposta .contrato { font-size: 13px; color: #3d3a35; }
+.proposta .aviso { margin-top: 24px; padding: 14px; border-radius: 10px; background: #f4efe4; font-size: 14px; }
+.proposta .aviso.ok { background: #e6f4ea; }
+.proposta .aceite { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #e6e2da; margin-top: 24px; }
+.proposta .aceite input:not([type="checkbox"]) { border: 1px solid #cfc9bd; border-radius: 10px; padding: 12px; font-size: 16px; background: #fff; color: #1c1b19; }
+.proposta .aceite label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.proposta button { cursor: pointer; border-radius: 10px; padding: 12px 18px; font-size: 14px; font-weight: 600; background: #bf9e69; color: #111; }
+.proposta button:disabled { opacity: .6; }
+.proposta .imprimir { background: #1c1b19; color: #fff; padding: 8px 14px; font-size: 13px; }
+.proposta .recusar { background: transparent; color: #6f6b64; font-weight: 400; }
+.proposta .erro { color: #b42318; font-size: 13px; }
+@media print {
+  .proposta { background: #fff; padding: 0; }
+  .proposta .folha { box-shadow: none; padding: 0; max-width: none; }
+  .proposta .imprimir, .proposta .aceite { display: none; }
+}

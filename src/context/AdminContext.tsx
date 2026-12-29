@@ -25,6 +25,9 @@ export interface Lead {
   value: number;
   stage: "Novo Lead" | "Primeiro Contato" | "Reunião Agendada" | "Proposta Enviada" | "Negociação" | "Fechado" | "Perdido";
   details: string;
+  source?: string;
+  nextContact?: string;
+  lostReason?: string;
 }
 
 export interface Client {

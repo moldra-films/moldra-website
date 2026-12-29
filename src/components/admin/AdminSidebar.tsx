@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   LogOut,
   Camera,
-  X
+  X,
+  FileText
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -100,7 +101,13 @@ export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose 
 
   const menuGroups = [
     { title: "Início", items: [{ id: "dashboard", label: "Visão geral", icon: LayoutDashboard }] },
-    { title: "Comercial", items: [{ id: "crm", label: "Funil e clientes", icon: Users }] },
+    {
+      title: "Comercial",
+      items: [
+        { id: "crm", label: "Funil e clientes", icon: Users },
+        { id: "proposals", label: "Propostas", icon: FileText },
+      ],
+    },
     {
       title: "Produção",
       items: [
