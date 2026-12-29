@@ -23,7 +23,12 @@
 .proposta .imprimir { background: #1c1b19; color: #fff; padding: 8px 14px; font-size: 13px; }
 .proposta .recusar { background: transparent; color: #6f6b64; font-weight: 400; }
 .proposta .erro { color: #b42318; font-size: 13px; }
+.proposta .resposta { display: flex; gap: 6px; margin-top: 6px; }
+.proposta .resposta button { background: #fff; border: 1px solid #cfc9bd; color: #3d3a35; padding: 6px 12px; font-size: 13px; }
+.proposta .resposta button.yes { background: #1f7a3d; border-color: #1f7a3d; color: #fff; }
+.proposta .resposta button.no { background: #b42318; border-color: #b42318; color: #fff; }
 @media print {
+  .proposta .resposta { display: none; }
   .proposta { background: #fff; padding: 0; }
   .proposta .folha { box-shadow: none; padding: 0; max-width: none; }
   .proposta .imprimir, .proposta .aceite { display: none; }

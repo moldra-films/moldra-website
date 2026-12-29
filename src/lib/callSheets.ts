@@ -10,6 +10,12 @@ export interface CrewMember {
   time: string;
 }
 
+export interface Reply {
+  name: string;
+  answer: "yes" | "no";
+  slot: string;
+}
+
 export interface CallSheet {
   id: string;
   token: string;
@@ -25,6 +31,16 @@ export interface CallSheet {
   crew: CrewMember[];
   equipment: string[];
   notes: string;
+  replies: Reply[];
+}
+
+/** The date and time a person is asked to show up. An answer only counts for that. */
+export const slotOf = (sheet: { shootDate: string; callTime: string }, person: CrewMember) =>
+  `${sheet.shootDate} ${person.time || sheet.callTime}`.trim();
+
+export function replyOf(sheet: Pick<CallSheet, "shootDate" | "callTime" | "replies">, person: CrewMember) {
+  const reply = sheet.replies?.find((r) => r.name === person.name);
+  return reply && reply.slot === slotOf(sheet, person) ? reply.answer : null;
 }
 
 const text = (value: unknown, max = 200) => String(value ?? "").trim().slice(0, max);
@@ -46,6 +62,7 @@ export function fromRow(row: any): CallSheet {
     crew: row.crew || [],
     equipment: row.equipment || [],
     notes: row.notes,
+    replies: (row.call_sheet_replies || []).map((r: any) => ({ name: r.name, answer: r.answer, slot: r.slot })),
   };
 }
 

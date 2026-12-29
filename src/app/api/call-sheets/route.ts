@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const denied = await guardAdmin(request);
   if (denied) return denied;
   try {
-    const { data, error } = await supabase.from("call_sheets").select("*").order("shoot_date", { ascending: false });
+    const { data, error } = await supabase.from("call_sheets").select("*, call_sheet_replies(name, answer, slot)").order("shoot_date", { ascending: false });
     if (error) throw error;
     return NextResponse.json((data || []).map(fromRow));
   } catch (error) {

@@ -4,10 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Copy, CopyPlus, ExternalLink, MessageCircle, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useAdmin } from "@/context/AdminContext";
-import { CallSheet, doubleBooked } from "@/lib/callSheets";
+import { CallSheet, doubleBooked, replyOf } from "@/lib/callSheets";
 import { useQuickAction } from "./quickAction";
 
-type Draft = Omit<CallSheet, "id" | "token"> & { id?: string };
+type Draft = Omit<CallSheet, "id" | "token" | "replies"> & { id?: string };
 
 const field = "w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white focus:border-primary focus:outline-none";
 const label = "mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400";
@@ -55,6 +55,9 @@ export default function CallSheetsTab() {
 
   useEffect(() => {
     load();
+    // Answers arrive while the panel is open in another tab
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
   }, [load]);
 
   useQuickAction("new-call-sheet", () => setDraft({ ...blank }));
@@ -149,6 +152,19 @@ export default function CallSheetsTab() {
                 {dateLabel(s.shootDate)} · chegada {s.callTime || "a combinar"} · {s.crew.length} pessoa(s)
               </p>
             </div>
+            {s.crew.length > 0 && (
+              <ul className="order-last flex w-full flex-wrap gap-1.5">
+                {s.crew.map((person, i) => {
+                  const reply = replyOf(s, person);
+                  const tone = reply === "yes" ? "border-green-500/20 bg-green-500/10 text-green-400" : reply === "no" ? "border-red-500/20 bg-red-500/10 text-red-400" : "border-white/10 text-gray-500";
+                  return (
+                    <li key={i} className={`rounded-full border px-2.5 py-1 text-[11px] ${tone}`}>
+                      {person.name}: {reply === "yes" ? "confirmou" : reply === "no" ? "não vai" : "sem resposta"}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
             {doubleBooked(s, sheets).length > 0 && (
               <span className="rounded-full border border-red-500/20 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-400">Equipamento repetido no dia</span>
             )}

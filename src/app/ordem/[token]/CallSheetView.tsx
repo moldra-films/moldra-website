@@ -1,22 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CallSheet, mapLink, whatsappLink } from "@/lib/callSheets";
+import { useCallback, useEffect, useState } from "react";
+import { CallSheet, mapLink, replyOf, whatsappLink } from "@/lib/callSheets";
 import "../../proposta/[token]/proposta.css";
 
 export default function CallSheetView({ token }: { token: string }) {
   const [sheet, setSheet] = useState<CallSheet | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetch(`/api/ordem/${token}`, { cache: "no-store" })
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) setSheet(data);
-        else setError(data.error || "Não foi possível abrir.");
-      })
-      .catch(() => setError("Sem conexão. Tente de novo."));
+  const [sending, setSending] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/ordem/${token}`, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) setSheet(data);
+      else setError(data.error || "Não foi possível abrir.");
+    } catch {
+      setError("Sem conexão. Tente de novo.");
+    }
   }, [token]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const answer = async (name: string, value: "yes" | "no") => {
+    setSending(name);
+    setError("");
+    try {
+      const res = await fetch(`/api/ordem/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, answer: value }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) setError(data.error || "Não foi possível responder.");
+      await load();
+    } catch {
+      setError("Sem conexão. Tente de novo.");
+    }
+    setSending("");
+  };
 
   if (!sheet) return <main className="proposta"><p className="folha">{error || "Carregando..."}</p></main>;
 
@@ -71,6 +92,8 @@ export default function CallSheetView({ token }: { token: string }) {
         {sheet.crew.length > 0 && (
           <>
             <h2>Equipe</h2>
+            <p className="fraco">Toque em Confirmo ao lado do seu nome.</p>
+            {error && <p className="erro">{error}</p>}
             <table>
               <tbody>
                 {sheet.crew.map((person, i) => (
@@ -84,6 +107,19 @@ export default function CallSheetView({ token }: { token: string }) {
                           <a className="link" href={whatsappLink(person.phone)} target="_blank" rel="noopener noreferrer">{person.phone}</a>
                         </>
                       )}
+                      <div className="resposta">
+                        {(["yes", "no"] as const).map((value) => (
+                          <button
+                            key={value}
+                            className={replyOf(sheet, person) === value ? value : ""}
+                            aria-pressed={replyOf(sheet, person) === value}
+                            disabled={sending !== ""}
+                            onClick={() => answer(person.name, value)}
+                          >
+                            {value === "yes" ? "Confirmo" : "Não vou"}
+                          </button>
+                        ))}
+                      </div>
                     </td>
                     <td>{person.time || sheet.callTime}</td>
                   </tr>
