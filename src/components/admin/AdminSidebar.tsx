@@ -16,7 +16,8 @@ import {
   Camera,
   X,
   FileText,
-  ClipboardList
+  ClipboardList,
+  TrendingUp
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -128,6 +129,7 @@ export default function AdminSidebar({ activeTab, setActiveTab, isOpen, onClose 
       title: "Gestão",
       items: [
         { id: "finance", label: "Financeiro", icon: DollarSign },
+        { id: "profit", label: "Custo e lucro", icon: TrendingUp },
         { id: "inventory", label: "Equipamentos", icon: Package },
       ],
     },

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import ProposalsTab from "@/components/admin/ProposalsTab";
 import { requestAction } from "@/components/admin/quickAction";
 import CallSheetsTab from "@/components/admin/CallSheetsTab";
+import ProfitTab from "@/components/admin/ProfitTab";
 import CommandPalette from "@/components/admin/CommandPalette";
 import "./admin.css";
 import AdminSidebar from "@/components/admin/AdminSidebar";
@@ -49,6 +50,7 @@ export default function AdminPage() {
     approval: ["Portal de aprovação", "Entregas"],
     proposals: ["Propostas e contratos", "Comercial"],
     "call-sheets": ["Ordem do dia", "Produção"],
+    profit: ["Custo e lucro", "Gestão"],
     "event-media": ["Galerias de fotos", "Entregas"],
     copilot: ["Modelos prontos", "Sistema"],
     settings: ["Configurações", "Sistema"],
@@ -69,6 +71,8 @@ export default function AdminPage() {
         return <FinanceTab />;
       case "inventory":
         return <InventoryTab />;
+      case "profit":
+        return <ProfitTab />;
       case "call-sheets":
         return <CallSheetsTab />;
       case "proposals":
