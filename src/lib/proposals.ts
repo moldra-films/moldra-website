@@ -90,7 +90,7 @@ export const isExpired = (p: Pick<Proposal, "validUntil">, today: string) => !!p
 
 export const DEFAULT_CONTRACT = `CONTRATO DE PRESTAÇÃO DE SERVIÇOS AUDIOVISUAIS
 
-CONTRATADA: Moldra Films, CNPJ [preencher], com sede em [preencher endereço].
+CONTRATADA: Moldra Films, representada por Natália Pereira Camurça, CNPJ 65.201.797/0001-30, com sede em Manaus/AM.
 CONTRATANTE: {cliente}, CPF/CNPJ {documento}.
 
 1. OBJETO
@@ -112,7 +112,7 @@ A remarcação deve ser avisada com pelo menos 48 horas de antecedência. Em cas
 A entrega do material final e o direito de uso pelo CONTRATANTE ocorrem após o pagamento integral. O CONTRATANTE é responsável por obter a autorização de imagem das pessoas que indicar para aparecer. A CONTRATADA pode exibir o trabalho em seu portfólio, salvo pedido em contrário por escrito.
 
 7. FORO
-Fica eleito o foro da comarca de [preencher cidade].`;
+Fica eleito o foro da comarca de Manaus/AM.`;
 
 export function fillContract(p: Proposal, document = p.approvedDocument || "") {
   const t = totals(p);

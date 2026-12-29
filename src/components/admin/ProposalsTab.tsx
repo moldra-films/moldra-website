@@ -60,7 +60,7 @@ export default function ProposalsTab() {
       validUntil: inDays(15),
       notes: "",
       // Reuse the last contract, so company details are typed only once
-      contractText: proposals?.[0]?.contractText || DEFAULT_CONTRACT,
+      contractText: proposals?.find((p) => p.contractText && !p.contractText.includes("[preencher"))?.contractText || DEFAULT_CONTRACT,
     };
   };
 
